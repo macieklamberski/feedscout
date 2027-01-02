@@ -2,7 +2,7 @@
 title: "Reference: discoverFeeds"
 ---
 
-# discoverFeeds
+# `discoverFeeds`
 
 Discovers and validates feeds from a webpage.
 
@@ -17,7 +17,7 @@ function discoverFeeds(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover feeds from. Can be a string or an object:
 
@@ -33,9 +33,11 @@ discoverFeeds({
 }, options)
 ```
 
+In an object, pass the final URL of the page, as `response.url` gives it, since its links resolve against that URL.
+
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 All options are optional. When not provided, sensible defaults are used.
 
@@ -51,11 +53,11 @@ All options are optional. When not provided, sensible defaults are used.
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid feed |
 | `concurrency` | `number` | `3` | Max parallel validations |
-| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods |
+| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods. Guesses with [`onlyIfNoneFound`](/feeds/guess#only-when-nothing-was-found) have a limit of their own |
 | `includeInvalid` | `boolean` | `false` | Include invalid results |
 | `onProgress` | `DiscoverOnProgressFn` | | Progress callback |
 | `onStep` | `DiscoverOnStepFn` | | Called when each stage of discovery starts and ends |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
+| `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused or fetching the input fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
 
 ## Return Value
 
@@ -82,7 +84,7 @@ Returns a promise that resolves to an array of results:
 }
 ```
 
-Each feed URL appears once. When several candidates lead to the same feed, for example `/feed` and `/rss` both redirecting to `/feed/`, only the first is kept, so the result comes from the earliest method that found it. The same applies to invalid results with `includeInvalid`.
+Each feed URL appears once. When several candidates lead to the same feed, for example `/feed` and `/rss` both redirecting to `/feed/`, only the first is kept, so the result comes from the earliest method that found it. The same applies to invalid results with `includeInvalid`. See [Redirects](/customization/data-fetching#redirects) for the URL a redirected result gets.
 
 The `method` field indicates which discovery method produced the result. Results from the [Platform method](/feeds/platform) also include a [`hint`](/feeds/platform#hints) that identifies the type of feed.
 
@@ -126,7 +128,7 @@ const response = await fetch('https://example.com')
 
 const feeds = await discoverFeeds(
   {
-    url: 'https://example.com',
+    url: response.url,
     content: await response.text(),
     headers: response.headers,
   },

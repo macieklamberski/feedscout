@@ -46,6 +46,10 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.match('https://example.ocnk.net/')).toBe(true)
     })
 
+    it('should match a homepage subdomain', () => {
+      expect(ocnkHandler.match('https://example.ocnk.me/')).toBe(true)
+    })
+
     it('should not match a nested subdomain', () => {
       expect(ocnkHandler.match('https://a.example.ocnk.net/')).toBe(false)
     })
@@ -72,6 +76,26 @@ describe('ocnkHandler', () => {
         {
           uri: 'https://example.ocnk.net/rss/rss.php',
           hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
+        },
+      ]
+
+      expect(ocnkHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the posts, news and diary feeds for a homepage', () => {
+      const value = 'https://example.ocnk.me/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.ocnk.me/rss.php',
+          hint: { key: 'ocnk:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.ocnk.me/rss.php?type=news',
+          hint: { key: 'ocnk:news', label: 'News', format: 'rss' },
+        },
+        {
+          uri: 'https://example.ocnk.me/rss.php?type=diary',
+          hint: { key: 'ocnk:diary', label: 'Diary', format: 'rss' },
         },
       ]
 

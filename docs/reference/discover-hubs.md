@@ -2,7 +2,7 @@
 title: "Reference: discoverHubs"
 ---
 
-# discoverHubs
+# `discoverHubs`
 
 Discovers WebSub hubs from a feed or webpage.
 
@@ -17,7 +17,7 @@ function discoverHubs(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover hubs from. Can be a string or an object:
 
@@ -33,9 +33,11 @@ discoverHubs({
 })
 ```
 
+In an object, pass the final URL of the page, as `response.url` gives it, since its links resolve against that URL.
+
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -44,9 +46,9 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
 | `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution |
 | `matchUrlFn` | `MatchUrlFn` | | URL hubs and topics compare by, see [Comparing URLs](/customization/url-resolution#comparing-urls) |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `repairUrlFn`, `resolveUrlFn` or `matchUrlFn` throws |
+| `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused, fetching the input fails, or `repairUrlFn`, `resolveUrlFn` or `matchUrlFn` throws |
 
-#### methods
+#### `methods`
 
 Array of discovery methods to use:
 
@@ -104,7 +106,7 @@ const content = await response.text()
 
 const hubs = await discoverHubs(
   {
-    url: 'https://example.com/feed.xml',
+    url: response.url,
     content,
     headers: response.headers,
   },

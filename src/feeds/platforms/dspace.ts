@@ -110,8 +110,7 @@ export const isLegacyDspaceHtml = (
   return generatorRegex.test(getMetaContent(content, 'generator') ?? '')
 }
 
-// The XMLUI of DSpace 6 and older runs on Apache Cocoon. Other Cocoon apps send the header too,
-// so the DSpace feed links the page must carry are the second marker.
+// The XMLUI of DSpace 6 and older runs on Apache Cocoon, and other Cocoon apps send the header too.
 export const isLegacyDspaceHeaders = (headers: Headers): boolean => {
   return headers.has('x-cocoon-version')
 }

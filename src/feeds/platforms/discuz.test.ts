@@ -87,6 +87,34 @@ describe('discuzHandler', () => {
       expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
     })
 
+    it('should return the blog and site feeds for the space of a member', () => {
+      const value = 'https://example.com/forum/home.php?mod=space&uid=12'
+      const expected = [
+        {
+          uri: 'https://example.com/forum/home.php?mod=rss&uid=12',
+          hint: { key: 'discuz:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.com/forum/forum.php?mod=rss',
+          hint: { key: 'discuz:site', label: 'Site' },
+        },
+      ]
+
+      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
+    })
+
+    it('should return only the rss.php site feed for the space of a Discuz! 7 member', () => {
+      const value = 'http://example.com/space-uid-12.html'
+      const expected = [
+        {
+          uri: 'http://example.com/rss.php?auth=0',
+          hint: { key: 'discuz:site', label: 'Site' },
+        },
+      ]
+
+      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
+    })
+
     it('should return the rss.php site feed from a Discuz! 7 archiver page', () => {
       const value = 'http://example.com/archiver/'
       const expected = [

@@ -16,7 +16,7 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
   return (url: string) => {
     const found = url in responses
     const body = responses[url] ?? ''
-    // Mocked image endpoints use the 'binary' placeholder body; serve them with
+    // Mocked image endpoints use the 'binary' placeholder body. Serve them with
     // an image content-type so they pass favicon image validation.
     const headers = new Headers(body === 'binary' ? { 'content-type': 'image/x-icon' } : {})
 
@@ -696,6 +696,21 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should scan the site origin when the feed names its own url and the input has a # part', async () => {
+    const mockFetch = createMockFetch({
+      'https://example.com/feed#latest':
+        '<rss version="2.0"><channel><title>News</title><link>https://example.com/feed</link></channel></rss>',
+      'https://example.com': '<link rel="icon" href="/brand.svg">',
+      'https://example.com/brand.svg': 'binary',
+    })
+    const value = await discoverFavicons('https://example.com/feed#latest', {
+      methods: ['html'],
+      fetchFn: mockFetch,
+    })
+
+    expect(value.map((result) => result.url)).toEqual(['https://example.com/brand.svg'])
+  })
+
   it('should fall back to origin when feed has no site URL', async () => {
     const atomContent = `
       <?xml version="1.0"?>
@@ -819,6 +834,78 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should return both icons of one SVG that differ only after the hash', async () => {
+    const mockFetch: FetchFn = (url) => {
+      return {
+        url,
+        body: '',
+        headers: new Headers({ 'content-type': 'image/svg+xml' }),
+        status: 200,
+      }
+    }
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should return each icon of one file when the response url has no hash', async () => {
+    const mockFetch: FetchFn = () => ({
+      url: 'https://example.com/icons.svg',
+      body: '',
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      status: 200,
+    })
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should return each icon of one file after a permanent redirect', async () => {
+    const mockFetch: FetchFn = (url) => ({
+      url: 'https://example.com/new/icons.svg',
+      body: '',
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      status: 200,
+      redirects: [{ url: url.split('#')[0], status: 301 }],
+    })
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/new/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/new/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
   it('should use custom extractFn to validate results', async () => {
     const mockFetch = createMockFetch({
       'https://example.com': '',
@@ -905,7 +992,7 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
-  it('should pass platform handlers the page URL as a custom matchUrlFn gives it', async () => {
+  it('should resolve a page by its URL as given, not as a custom matchUrlFn gives it', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: () => true,
@@ -919,7 +1006,7 @@ describe('discoverFavicons', () => {
       url: 'https://example.com/r//programming///hot',
       content: '<html></html>',
     }
-    const expected = ['https://example.com/r/programming/hot']
+    const expected = ['https://example.com/r//programming///hot']
 
     await discoverFavicons(value, {
       methods: { platform: { handlers: [handler] } },

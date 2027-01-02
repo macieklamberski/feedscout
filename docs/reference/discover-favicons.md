@@ -2,7 +2,7 @@
 title: "Reference: discoverFavicons"
 ---
 
-# discoverFavicons
+# `discoverFavicons`
 
 Discovers favicon URLs from a webpage or feed.
 
@@ -17,7 +17,7 @@ function discoverFavicons(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover favicons from. Can be a string or an object:
 
@@ -33,9 +33,11 @@ discoverFavicons({
 }, options)
 ```
 
+In an object, pass the final URL of the page, as `response.url` gives it, since its links resolve against that URL.
+
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 All options are optional. When not provided, sensible defaults are used.
 
@@ -52,11 +54,11 @@ All options are optional. When not provided, sensible defaults are used.
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid favicon |
 | `concurrency` | `number` | `3` | Max parallel validations |
-| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods |
+| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods. Guesses with [`onlyIfNoneFound`](/feeds/guess#only-when-nothing-was-found) have a limit of their own |
 | `includeInvalid` | `boolean` | `false` | Include invalid results |
 | `onProgress` | `DiscoverOnProgressFn` | | Progress callback |
 | `onStep` | `DiscoverOnStepFn` | | Called when each stage of discovery starts and ends |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input or the site URL fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
+| `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused, or fetching the input or the site URL fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
 
 ## Return Value
 
@@ -79,7 +81,7 @@ Returns a promise that resolves to an array of results:
 }
 ```
 
-Each favicon URL appears once. When several candidates lead to the same favicon, for example `/favicon.ico` and `/favicon.png` both redirecting to one image, only the first is kept. The same applies to invalid results with `includeInvalid`.
+Each favicon URL appears once. When several candidates lead to the same favicon, for example `/favicon.ico` and `/favicon.png` both redirecting to one image, only the first is kept. The same applies to invalid results with `includeInvalid`. See [Redirects](/customization/data-fetching#redirects) for the URL a redirected result gets.
 
 ## Examples
 

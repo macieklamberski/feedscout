@@ -153,7 +153,7 @@ const feeds = await discoverFeeds(url, {
 
 ## Platform Matching
 
-Platform handlers recognize a page by its URL. `matchUrlFn` has no default, so without one they see the URL as discovered. Provide a `matchUrlFn` to change the URL they see. This one collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`:
+Platform handlers recognize a page by its URL. `matchUrlFn` has no default, so without one they match the URL as discovered. Provide a `matchUrlFn` to change the URL they match. This one collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`:
 
 ```typescript
 import { normalizeUrl, trimUrlValues } from 'trousse'
@@ -167,7 +167,20 @@ const feeds = await discoverFeeds(url, {
 type MatchUrlFn = (url: string) => string
 ```
 
-The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons` and `discoverHubs` compare their results by `matchUrlFn`: two hubs it gives as one, announced for topics it gives as one, are returned once, with the hub and topic URLs as found. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+The URL `matchUrlFn` returns only recognizes the page. It is never fetched, and no feed URL is built from it: a handler builds feed URLs from the page URL as given, and a relative link on the page resolves against the URL the page was fetched under. When `matchUrlFn` gives a URL on another host, the page is a link wrapper's, and handlers match it as given. To discover the feeds of a page behind a link wrapper, [unwrap the URL](#unwrapping-a-page-url) before you pass it. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons` and `discoverHubs` compare their results by `matchUrlFn`: two hubs it gives as one, announced for topics it gives as one, are returned once, with the hub and topic URLs as found. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+
+### Unwrapping a Page URL
+
+A link wrapper, such as a search result or a social network's exit link, answers with a page of its own. Unwrap the URL before the call, so Feedscout fetches the page behind it. With [urlpurifier](https://github.com/macieklamberski/urlpurifier):
+
+```typescript
+import { unwrapUrl } from 'urlpurifier'
+
+const url = 'https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fblog'
+const feeds = await discoverFeeds(unwrapUrl(url) ?? url)
+```
+
+A misspelled page URL needs the same care. A handler can recognize `https://example.com/blog&format=feed` through `matchUrlFn` and still find no feed in the URL as given. When a page gives no feeds, fix the spelling and call again.
 
 ## Combining with Other Options
 

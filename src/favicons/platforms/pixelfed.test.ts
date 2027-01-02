@@ -46,6 +46,15 @@ describe('pixelfedHandler', () => {
       expect(pixelfedHandler.match('https://example.com/alice', { content: value })).toBe(false)
     })
 
+    it('should match a profile at /@{user} by the session cookie alone', () => {
+      const value = {
+        content: '<html><head><title>Alice (@alice)</title></head></html>',
+        headers: new Headers({ 'set-cookie': 'pxfs=abc; path=/; httponly' }),
+      }
+
+      expect(pixelfedHandler.match('https://example.com/@alice', value)).toBe(true)
+    })
+
     it('should not match without content', () => {
       expect(pixelfedHandler.match('https://example.com/alice')).toBe(false)
     })

@@ -15,15 +15,13 @@ import {
 // the show feed at serve.podhome.fm/rss/{id}, an id the page URL does not carry.
 export type PodhomePage = { feedIds: Array<string> }
 
-const assetPath = 'cdn.podhome.fm/servesite'
-
 const feeds = withHintLabels(podhome.feeds)
 
 const getPodhomePage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): PodhomePage | undefined => {
-  if (!content?.includes(assetPath)) {
+  if (!content?.includes('cdn.podhome.fm/servesite')) {
     return
   }
 

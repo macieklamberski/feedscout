@@ -12,8 +12,8 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: posts.
-// Handler needed for: comments, photos.
+// Generic finds: homepage-slice, posts.
+// Handler needed for: comments, photos, photos-slice.
 
 const assetTags = ['link', 'script']
 
@@ -40,7 +40,7 @@ export const isEstrankyHtml = (
 }
 
 // A slice template on a custom domain links the home page slice on the Estranky subdomain.
-// An eOldal slice template links its `eoldal.hu` subdomain, which no longer resolves, so its
+// An eOldal slice template links its `eoldal.hu` subdomain, which does not resolve, so its
 // slices stay on the page's origin.
 const getSliceUrl = (url: string, content: string | undefined, readLink: ReadLinkFn): string => {
   const anchor = findElement(content, (element) => {

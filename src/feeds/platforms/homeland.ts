@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: topics.
+// Generic finds: topics, user.
 // Handler needed for: node.
 
 const feeds = withHintLabels(homeland.feeds)
@@ -37,6 +37,13 @@ export const homelandHandler: PlatformHandler = {
     if (page.key === 'node') {
       return [
         pageFeeds.getFeedEntry('node', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('topics'),
+      ]
+    }
+
+    if (page.key === 'user') {
+      return [
+        pageFeeds.getFeedEntry('user', { values: page.values, rawValues: page.rawValues }),
         pageFeeds.getFeedEntry('topics'),
       ]
     }

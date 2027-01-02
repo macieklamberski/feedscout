@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { normalizeUrl } from 'trousse'
 import type {
   DiscoverErrorContext,
+  DiscoverInput,
   FetchFn,
   FetchFnOptions,
   MatchUrlFn,
@@ -38,6 +39,282 @@ describe('discoverHubs', () => {
       ]
 
       expect(value).toEqual(expected)
+    })
+
+    it('should leave the # part of the input out of the topic', async () => {
+      const mockFetch = createMockFetch('<link rel="hub" href="https://hub.example.com/">')
+      const value = await discoverHubs('https://example.com/feed#latest', { fetchFn: mockFetch })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should leave the # part of an object input out of the topic', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/feed#latest',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    const typedInputs: Array<DiscoverInput> = [
+      'https://Example.com',
+      { url: 'https://Example.com', content: '<link rel="hub" href="https://hub.example.com/">' },
+    ]
+
+    it.each(typedInputs)('should give the topic of %j as typed', async (value) => {
+      const fetchFn: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/">',
+        url: 'https://example.com/',
+        status: 200,
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://Example.com' }]
+
+      expect(await discoverHubs(value, { fetchFn })).toEqual(expected)
+    })
+
+    it('should report an object input without a url and keep its full links', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const value = await discoverHubs(
+        {
+          url: '',
+          content:
+            '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/">',
+        },
+        {
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+      const expectedContexts: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url: '' }]
+
+      expect(value).toEqual(expected)
+      expect(contexts).toEqual(expectedContexts)
+    })
+
+    const blankUrls = ['', '   ']
+
+    it.each(blankUrls)('should give no hub without a topic for the object url %j', async (url) => {
+      const value = await discoverHubs({
+        url,
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+
+      expect(value).toHaveLength(0)
+    })
+
+    it('should leave the "#" part of a refused object url out of the topic', async () => {
+      const value = await discoverHubs({
+        url: 'file:///feed.xml#top',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'file:///feed.xml' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should use the URL before a temporary redirect as the topic', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers({ link: '</header-hub>; rel="hub"' }),
+        body: '<link rel="hub" href="/html-hub">',
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [
+        { hub: 'https://cdn.example.com/header-hub', topic: 'https://example.com/feed' },
+        { hub: 'https://cdn.example.com/html-hub', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    const feedsWithHub = [
+      '{"version":"https://jsonfeed.org/version/1.1","title":"Blog","items":[],"hubs":[{"type":"WebSub","url":"/hub"}]}',
+      '<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><link rel="hub" href="/hub"/></feed>',
+    ]
+
+    it.each(feedsWithHub)('should keep the topic and move the hub of the feed %s', async (body) => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body,
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', {
+        methods: ['feed'],
+        fetchFn: redirectFetch,
+      })
+      const expected = [{ hub: 'https://cdn.example.com/hub', topic: 'https://example.com/feed' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should use the target of a permanent redirect as the topic', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/">',
+        url: 'https://example.com/feed/',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 301 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed/' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should prefer a self link to the URL before a temporary redirect', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed.xml">',
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep a self link that names the final URL of a temporary redirect', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://cdn.example.com/feed.xml">',
+        url: 'https://cdn.example.com/feed.xml',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'https://cdn.example.com/feed.xml' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep the refused url of an input object as given for the topic', async () => {
+      const value = await discoverHubs({
+        url: 'file:///Users/alice/my feed.xml',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'file:///Users/alice/my feed.xml' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    // The hubs of a page typed as `https://example.com`, for string and object input.
+    const discoverHubsOfBothForms = async (link: string, content: string) => {
+      const url = 'https://example.com'
+
+      return {
+        string: await discoverHubs(url, { fetchFn: createMockFetch(content, { link }) }),
+        object: await discoverHubs({ url, content, headers: new Headers({ link }) }),
+      }
+    }
+
+    it('should return a hub once when only the HTML names the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub"'
+      const content = '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub once when only the headers name the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com/>; rel="self"'
+      const content = '<link rel="hub" href="https://hub.example.org/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub once when two self links spell the typed page differently', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com>; rel="self"'
+      const content = '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub once when two links differ by the default port', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/',
+        content:
+          '<link rel="hub" href="https://hub.example.com/"><link rel="hub" href="https://hub.example.com:443/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return a hub once when two self links differ by the query order', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/',
+        headers: new Headers({
+          link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed?a=1&b=2>; rel="self"',
+        }),
+        content:
+          '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed?b=2&a=1">',
+      })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'https://example.com/feed?a=1&b=2' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should give the topic as the self link writes it when only the query order differs', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/feed?b=2&a=1',
+        headers: new Headers({ link: '<https://hub.example.com/>; rel="hub"' }),
+        content:
+          '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed?a=1&b=2">',
+      })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'https://example.com/feed?a=1&b=2' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return a hub for each topic when only one self link names the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com/>; rel="self"'
+      const content =
+        '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/feed">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/' },
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub for each topic when a self link names another page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub"'
+      const content =
+        '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/feed">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [
+        { hub: 'https://hub.example.org/', topic: 'https://example.com' },
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual({ string: expected, object: expected })
     })
 
     it('should return only HTML hub when headers have no hub', async () => {
@@ -351,6 +628,33 @@ describe('discoverHubs', () => {
       const expected = [
         {
           hub: 'https://hub.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should give every hub the self link spelling of the topic when matchUrlFn calls both one page', async () => {
+      const headers = new Headers({
+        link: '<https://one.example.com/>; rel="hub"',
+      })
+      const html =
+        '<link rel="hub" href="https://two.example.com/"><link rel="self" href="https://example.com/feed.xml?utm_source=rss">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripQueryParams: ['utm_source'] })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'https://one.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+        {
+          hub: 'https://two.example.com/',
           topic: 'https://example.com/feed.xml?utm_source=rss',
         },
       ]

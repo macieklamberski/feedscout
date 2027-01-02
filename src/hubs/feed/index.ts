@@ -2,9 +2,8 @@ import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString, isRelation } from 'trousse'
 import { getFeedLinks, resolveFeedBaseUrl } from '../../common/discover/utils.js'
-import type { ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
-import { toHubResults } from '../utils.js'
+import { type HubMethodOptions, toHubResults } from '../utils.js'
 
 // An Atom link with no rel is an alternate link.
 // See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
@@ -21,19 +20,17 @@ const getLinksWithRel = (
 
 export const discoverHubsFromFeed = (
   content: string,
-  baseUrl: string,
-  resolveUrlFn: ResolveUrlFn,
+  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubMethodOptions,
 ): Array<HubResult> => {
   try {
     const parsed = parseFeed(content)
     const { format, feed } = parsed
 
-    // JSON Feed has native hubs support.
     if (format === 'json') {
       const hubUris = (feed.hubs ?? []).map((hub) => hub.url).filter(isNonEmptyString)
       const selfUris = [feed.feed_url].filter(isNonEmptyString)
 
-      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
+      return toHubResults(hubUris, selfUris, { baseUrl, topicUrl, resolveUrlFn })
     }
 
     const links = getFeedLinks(parsed)
@@ -44,7 +41,7 @@ export const discoverHubsFromFeed = (
 
       const linkBaseUrl = resolveFeedBaseUrl(parsed, baseUrl, resolveUrlFn)
 
-      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn, linkBaseUrl)
+      return toHubResults(hubUris, selfUris, { baseUrl: linkBaseUrl, topicUrl, resolveUrlFn })
     }
   } catch {
     // Silently fail - content is not a valid feed.

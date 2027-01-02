@@ -174,6 +174,41 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage('https://example.com/shop/', subPathHtml)).toEqual(expected)
   })
 
+  it('should read a long base folder in linear time', () => {
+    const folder = 'a'.repeat(200_000)
+    const value = subPathHtml.replace('/shop/', `/${folder}/`)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [folder] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
+  it('should read the store from the base when the page sits deeper in it', () => {
+    const value = 'https://example.com/shop/product/x'
+    const readLink = createReadLink(value, undefined)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, subPathHtml, readLink)).toEqual(expected)
+  })
+
+  it('should leave out the file, query and fragment of the base', () => {
+    const value = subPathHtml.replace('/shop/', '/shop/index.php?route=common/home#top')
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
   it('should return the origin for a page without a base', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
@@ -270,13 +305,10 @@ describe('opencartJournalHandler', () => {
       expect(opencartJournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should return the blog feed of a Journal 3 store', () => {
+    it('should return only the slash route of a Journal 3 store on OpenCart 3', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://example.com/shop/index.php?route=journal3/blog/feed',
-            'https://example.com/shop/index.php?route=journal3/blog.feed',
-          ],
+          uri: 'https://example.com/shop/index.php?route=journal3/blog/feed',
           hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
         },
       ]
@@ -284,6 +316,37 @@ describe('opencartJournalHandler', () => {
       const entries = opencartJournalHandler.resolve('https://example.com/shop/', {
         content: subPathHtml,
       })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return only the dot route of a Journal 3 store on OpenCart 4', () => {
+      const value = journal3Html.replace('data-ov="3.0.3.2"', 'data-ov="4.1.0.3"')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?route=journal3/blog.feed',
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/', { content: value })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return both routes of a Journal 3 store without an OpenCart version', () => {
+      const value = journal3Html.replace('data-ov="3.0.3.2"', '')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: [
+            'https://example.com/index.php?route=journal3/blog/feed',
+            'https://example.com/index.php?route=journal3/blog.feed',
+          ],
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/', { content: value })
 
       expect(entries).toEqual(expected)
     })

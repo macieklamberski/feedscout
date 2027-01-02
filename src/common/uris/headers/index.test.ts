@@ -293,6 +293,15 @@ describe('discoverUrisFromHeaders', () => {
       expect(discoverUrisFromHeaders(headers, defaultOptions)).toEqual(expected)
     })
 
+    it('should find the feed link after a link whose parameter has no value', () => {
+      const headers = new Headers({
+        Link: '</a.js>; rel=preload; crossorigin, </feed.xml>; rel=alternate; type="application/rss+xml"',
+      })
+      const expected = ['/feed.xml']
+
+      expect(discoverUrisFromHeaders(headers, defaultOptions)).toEqual(expected)
+    })
+
     it('should handle parameters in different order', () => {
       const headers = new Headers({
         Link: '</feed.xml>; type="application/rss+xml"; rel="alternate"',

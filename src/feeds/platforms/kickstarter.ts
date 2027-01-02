@@ -36,7 +36,6 @@ export const kickstarterHandler: PlatformHandler = {
       ]
     }
 
-    // Homepage or discover pages - return global new projects feed.
     return [feeds.getFeedEntry('projects')]
   },
 

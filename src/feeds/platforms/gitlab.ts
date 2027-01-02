@@ -4,12 +4,13 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: branch-commits.
+// Generic finds: branch-commits, topic.
 // Handler needed for: activity, issues, merge-requests, releases, tags.
 
 export type GitlabUrl =
   | { kind: 'namespace'; namespace: string }
   | { kind: 'project'; namespace: string; projectPath: string; branch?: string }
+  | { kind: 'topic'; topic: string }
 
 const feeds = withHintLabels(gitlab.feeds)
 
@@ -41,6 +42,10 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 
   if (page.key === 'namespace') {
     return { kind: 'namespace', namespace: page.values.namespace }
+  }
+
+  if (page.key === 'topic') {
+    return { kind: 'topic', topic: page.values.topic }
   }
 
   // A key with neither a namespace nor a project, such as `platform`, names no page with feeds.
@@ -93,6 +98,11 @@ export const gitlabHandler: PlatformHandler = {
           rawValues: { path: rawValues?.group ?? rawValues?.user ?? rawValues?.namespace },
         }),
       ]
+    }
+
+    // Topic page: gitlab.com/explore/projects/topics/{topic}.
+    if (parsed.kind === 'topic') {
+      return [page.getFeedEntry('topic', { values: { topic: parsed.topic }, rawValues })]
     }
 
     // Project page: gitlab.com/{group}/{subgroup...}/{project}.

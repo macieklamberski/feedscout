@@ -11,13 +11,13 @@ export const gitlabHandler: PlatformHandler = {
   match: gitlabFeedHandler.match,
 
   resolve: (url) => {
-    const namespace = parseGitlabUrl(url)?.namespace
+    const parsed = parseGitlabUrl(url)
 
-    if (!namespace) {
+    if (!parsed || parsed.kind === 'topic') {
       return []
     }
 
-    return [{ platform, id: namespace, url }]
+    return [{ platform, id: parsed.namespace, url }]
   },
 }
 
@@ -26,7 +26,7 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url the handler matched after matchUrlFn.
+  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url, which came through the url hooks in the Platform method.
   const parsedUrl = parseUrl(ref.url)
 
   if (!parsedUrl) {

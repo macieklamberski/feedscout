@@ -67,7 +67,7 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 | `youtube.com/live/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
 | `youtube.com/embed/live_stream?channel={id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `youtube.com/embed?listType=user_uploads&list={name}` | All uploads<sup>†</sup> |
-| `youtube.com/playlist?list={id}`, `youtube.com/watch?v={id}&list={id}` or `youtube.com/embed/videoseries?list={id}` | Playlist<sup>†</sup>, or for a channel's uploads list the channel feed of its prefix: all uploads<sup>†</sup> for `UU{id}`, videos<sup>†</sup> for `UULF{id}` and so on |
+| `youtube.com/playlist?list={id}`, `youtube.com/watch?v={id}&list={id}` or `youtube.com/embed/videoseries?list={id}` | Playlist<sup>†</sup>, or for a channel's uploads list the channel feed of its prefix: all uploads<sup>†</sup> for `UU{id}`, videos<sup>†</sup> for `UULF{id}` and so on. A video, handle or channel page with a list then offers its own feeds too* |
 
 \* *Requires HTML content to extract channel ID.*
 
@@ -112,7 +112,7 @@ Discovers RSS feeds for Medium user profiles, publications, tags, and subdomains
 |-------------|-----------------|
 | `medium.com/@{username}` | User posts |
 | `medium.com/{publication}` | Publication |
-| `medium.com/tag/{tag}` | Tag<sup>†</sup> |
+| `medium.com/tag/{tag}` or `medium.com/topic/{tag}` | Tag<sup>†</sup> |
 | `medium.com/{publication}/tagged/{tag}` | Tagged publication |
 | `{publication}.medium.com` | Subdomain publication |
 | `{publication}.medium.com/tagged/{tag}` | Subdomain tagged |
@@ -150,7 +150,7 @@ Discovers RSS and Atom feeds for WordPress.com and Unblog blogs, with category, 
 | `{blog}.hypotheses.org` | Same as `{blog}.wordpress.com` |
 | `{blog}.hypotheses.org/{post_id}` | Post comments (RSS + Atom<sup>†</sup>), plus the feeds above |
 | `{blog}.hypotheses.org/date/{yyyy}`, `/date/{yyyy}/{mm}` or `/date/{yyyy}/{mm}/{dd}` | Date archive (RSS<sup>†</sup> + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
-| `{blog}.home.blog` | Same as `{blog}.wordpress.com` |
+| `{blog}.home.blog`, `{blog}.food.blog`, `{blog}.news.blog`, `{blog}.school.blog`, `{blog}.tech.blog` or `{blog}.video.blog` | Same as `{blog}.wordpress.com` |
 | `{blog}.wpcomstaging.com` | Same as `{blog}.wordpress.com` |
 | `{blog}.edublogs.org` | Same as `{blog}.wordpress.com` |
 
@@ -206,18 +206,19 @@ Discovers RSS feeds for DEV.to user profiles, tags, the global community, and th
 
 ### Lobsters
 
-Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
+Discovers RSS feeds for Lobsters homepage, users, tags, categories, and domains. `lobste.rs` is matched by host. Another site that runs the Lobsters software is detected by its `lobster_trap` session cookie, or by the story items of its lists, and gets the feeds below on its own host. Without the cookie, a page that lists no stories, such as a user page, is not detected.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `lobste.rs` | Homepage · newest<sup>†</sup> posts · site-wide comments |
 | `lobste.rs/newest` | Newest posts |
-| `lobste.rs/top` | Top stories of the past week |
+| `lobste.rs/top` | Top stories<sup>†</sup> of the past week |
 | `lobste.rs/top/{period}` | Top stories by period, such as 1d, 2w or 1y |
 | `lobste.rs/comments` | Site-wide comments |
 | `lobste.rs/~{username}` | User stories<sup>†</sup> |
 | `lobste.rs/t/{tag}` | Tag |
 | `lobste.rs/t/{tag1},{tag2}` | Multi-tag |
+| `lobste.rs/categories/{category}` | Category |
 | `lobste.rs/domains/{domain}` | Domain |
 
 > Every page above also gets the homepage, newest posts and site-wide comments feeds after its own.
@@ -294,7 +295,7 @@ Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, bran
 
 ### GitLab
 
-Discovers Atom feeds for GitLab users and repositories. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
+Discovers Atom feeds for GitLab users, repositories and topics. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -302,6 +303,7 @@ Discovers Atom feeds for GitLab users and repositories. Self-hosted instances ar
 | `gitlab.com/{project}` | Releases<sup>†</sup> · tags<sup>†</sup> · issues<sup>†</sup> · merge requests<sup>†</sup> · activity |
 | `gitlab.com/{project}/-/commits/{branch}` | Branch commits, plus the feeds above |
 | `gitlab.com/{project}/-/tree/{branch}` | Branch commits, plus the feeds above |
+| `gitlab.com/explore/projects/topics/{topic}` | Topic |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -470,7 +472,7 @@ Discovers RSS feeds for Vimeo user profiles, channels, groups, and albums (showc
 
 ### SourceForge
 
-Discovers RSS feeds for SourceForge project activity, file releases, news, and discussion.
+Discovers the feeds of a SourceForge project, such as activity, file releases, news and discussion, and the feeds of a user.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -480,6 +482,8 @@ Discovers RSS feeds for SourceForge project activity, file releases, news, and d
 | `sourceforge.net/p/{project}/discussion/{forum}/thread/{thread}` | The project's feeds · thread (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}` | The project's feeds · tool (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}/{page}` | The project's feeds · tool (RSS + Atom) · page (RSS + Atom) |
+| `sourceforge.net/u/{user}` | User (RSS + Atom<sup>†</sup>) |
+| `sourceforge.net/u/{user}/{tool}` | User (RSS + Atom<sup>†</sup>) · user tool (RSS + Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -586,11 +590,11 @@ Discovers RSS feeds for Hashnode blogs on `*.hashnode.dev` and `*.hashnode.com`.
 
 ### Paragraph
 
-Discovers RSS feeds for Paragraph blogs (successor to Mirror.xyz).
+Discovers RSS feeds for Paragraph blogs.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `paragraph.com/@{username}` | Blog<sup>†</sup> |
+| `paragraph.com/@{username}/…` | Blog<sup>†</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1132,6 +1136,7 @@ Discovers RSS feeds for Ghost-hosted blogs, including tag and author feeds.
 | `{blog}.ghost.io` | Blog |
 | `{blog}.ghost.io/tag/{slug}` | Tag · blog |
 | `{blog}.ghost.io/author/{slug}` | Author · blog |
+| `{blog}.digitalpress.blog` | Same as `{blog}.ghost.io` |
 
 ### Hearthis.at
 
@@ -1221,7 +1226,7 @@ Discovers RSS feeds for Libsyn-hosted podcasts.
 
 ### Livedoor Blog
 
-Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, `*.ldblog.jp`, and `*.livedoor.biz`, including category feeds.
+Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `blog.livedoor.jp` and its other blog domains, including category feeds.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -1233,6 +1238,9 @@ Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, 
 | `{blog}.ldblog.jp/archives/cat_{N}.html` | Category (RDF) · posts |
 | `{blog}.livedoor.biz` | Posts (RDF + Atom) |
 | `{blog}.livedoor.biz/archives/cat_{N}.html` | Category (RDF) · posts |
+| `blog.livedoor.jp/{blog}` | Posts (RDF + Atom) |
+| `blog.livedoor.jp/{blog}/archives/cat_{N}.html` | Category (RDF) · posts |
+| `{blog}.bloggeek.jp`, `{blog}.blogto.jp`, `{blog}.golog.jp`, `{blog}.officeblog.jp`, `{blog}.officialblog.jp`, `{blog}.weblog.to` or `{blog}.youblog.jp` | Same as `{blog}.blog.jp` |
 
 ### LiveJournal
 
@@ -1333,11 +1341,11 @@ Discovers Atom and RSS feeds for Pika blogs, including tag feeds.
 
 ### Pixelfed
 
-Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` generator meta tag or the `Pixelfed` application-name meta tag.
+Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` generator meta tag, the `Pixelfed` application-name meta tag or the `pxfs` session cookie.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
+| `{instance}/@{user}`, `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
 
 ### Pleroma
 
@@ -1480,6 +1488,7 @@ Discovers RSS 2.0 and RDF feeds for Seesaa Blog on `*.seesaa.net` and its other 
 | `{blog}.sokuho.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 | `{blog}.stablo.jp` | Posts (RSS 2.0<sup>†</sup> + RDF) · podcast<sup>?</sup> |
 | `{blog}.xblog.jp` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
+| `{blog}.gurume.net`, `{blog}.ryokou.me` or `{blog}.yarikomi.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1720,16 +1729,18 @@ Discovers the site and forum feeds of a Wikidot wiki. Detected by the `WIKIDOT.p
 
 ### Drupal
 
-Discovers the site feed of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
+Discovers the feeds of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page | Site (RSS) |
+| `{root}/taxonomy/term/{id}` | Topic · site |
+| `{host}/blog/{id}` | Blog · site |
+| Any other page | Site (RSS) |
 
-The feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
+The site feed is built under the install's base path, so a site installed under a sub-path gets its own feed. The base path comes from the page's Drupal settings, or from the URL of a topic page that prints no settings.
 
 > [!NOTE]
-> Both signals are Drupal 8 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
+> Both signals are Drupal 7 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
 
 ### Shopify
 
@@ -1758,7 +1769,7 @@ Discovers the RSS feeds of a HubSpot blog. Detected by the `HubSpot` generator m
 <sup>†</sup> *Found only by the Platform method.*
 
 > [!NOTE]
-> The feed hangs off the blog path, never the host root, which answers 404.
+> When the blog sits under a path, `/rss.xml` at the host root answers 404.
 
 ### Publii
 
@@ -1889,9 +1900,12 @@ Discovers the feeds of a Discuz! board. Detected by the `Discuz!` generator meta
 | `{root}/forum.php?mod=forumdisplay&fid={fid}` | Board · site (RSS) |
 | `{root}/forumdisplay.php?fid={fid}` on Discuz! 7 and older | Board · site<sup>†</sup> (RSS) from `rss.php` |
 | `{root}/archiver/?fid-{fid}.html` or `{root}/archiver/fid-{fid}.html` | Board<sup>†</sup> · site<sup>†</sup> (RSS), from `rss.php` on Discuz! 7 and older |
+| `{root}/home.php?mod=space&uid={uid}` or `{root}/space-uid-{uid}.html` | Blog<sup>†</sup> · site<sup>?</sup> (RSS). Discuz! 7 and older have the site feed only |
 | Any other page | Site (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > Many installs gate the feed behind a login and answer with an HTML notice at status 200, so the body is what decides.
@@ -1972,6 +1986,7 @@ Discovers the feeds of a Homeland forum. Detected by the `Homeland` generator me
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{root}/topics/node{id}` | Node<sup>†</sup> · topics (RSS) |
+| `{root}/{username}` | User · topics (RSS) |
 | Any other page | Topics (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2024,7 +2039,7 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 ### NodeBB
 
-Discovers the feeds of a NodeBB forum. Detected by the `X-Powered-By` response header. An install under a sub-path gets its feeds there, read from the page config.
+Discovers the feeds of a NodeBB forum. Detected by the `ajaxify-data` script on every page it renders, or the `X-Powered-By` response header, which an admin can change. An install under a sub-path gets its feeds there, read from the page config.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2441,7 +2456,7 @@ Discovers Atom feeds for Lichess user blogs, the official blog and the community
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
+| `lichess.org/@/{user}`, `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
 | `lichess.org/blog` or `lichess.org/blog/{id}/{slug}` | Official Lichess blog |
 | `lichess.org/blog/community` or `lichess.org/{lang}/blog/community` | Community blogs, in that language when the URL names one |
 
@@ -2495,7 +2510,7 @@ Discovers the recent changes feeds of a PmWiki wiki. Detected by the `<!--HTMLHe
 
 ### Ning
 
-Discovers the site feeds of a Ning network and the feed of a forum topic. Detected by the `static.ning.com/socialnetworkmain/` asset path, so `{tenant}.ning.com` networks and custom domains are both covered. Ning 3 networks load their assets from another path and serve their own section feeds in place of these, so their pages are left to generic discovery.
+Discovers the site feeds of a Ning network, the feed of a forum topic, and the section feeds of a Ning 3 network. Detected by the `static.ning.com/socialnetworkmain/` asset path, or on Ning 3 by `static.ning.com/{network}/widgets/lib/`, so `{tenant}.ning.com` networks and custom domains are both covered. A Ning 3 network names its own sections, so they are read from the links on the page, and a page that links none is left to generic discovery.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2503,6 +2518,7 @@ Discovers the site feeds of a Ning network and the feed of a forum topic. Detect
 | `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
 | `{host}/group/{group}` | Group forum · the site feeds and lists above |
 | `{host}/`, any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| Any Ning 3 page that links its sections | Each linked section at `{host}/{section}/feed/all`<sup>†</sup> · the feeds the page declares |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -2514,6 +2530,8 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 |-------------|-----------------|
 | `{root}/forumdisplay.php?f={id}` | Forum · site (RSS) |
 | `{root}/forumdisplay.php?{id}-{title}` | Forum · site (RSS) |
+| `{root}/blog.php?u={id}` or `{root}/blog.php?{id}-{title}` on vBulletin 3 and 4 | Blog · all blogs · site (RSS) |
+| `{root}/blog.php` on vBulletin 3 and 4 | All blogs · site (RSS) |
 | Any other page | Site (RSS) |
 | Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
@@ -2617,7 +2635,7 @@ Discovers the feeds of a SPIP site. Detected by the `Composed-By` or `X-Spip-Cac
 
 ### Odoo
 
-Discovers the Atom feed of a blog on an Odoo website. Detected by the `frontend_lang` and `session_id` cookies Odoo sets on every website page, so any domain is covered. A page under a language prefix gets the blog's feed at the root, without the prefix.
+Discovers the Atom feed of a blog on an Odoo website. Detected by the `frontend_lang` and `session_id` cookies Odoo sets on every website page, so any domain is covered. A page under a language prefix, such as `/fr_FR/`, gets the blog's feed under the same prefix.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2817,7 +2835,7 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
+| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4. Both are tried when the page shows no OpenCart version |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2918,7 +2936,7 @@ Discovers the news and articles feeds of a Nethouse site. Custom domains are det
 
 ### Hautetfort
 
-Discovers RSS and Atom feeds for blogs on `*.hautetfort.com`, `*.blogspirit.com` and `*.blogspirit-business.com`. Blog feeds are built on `http`, since blog subdomains serve no certificate for their own name.
+Discovers RSS and Atom feeds for blogs on `*.hautetfort.com`, `*.blogspirit.com` and `*.blog.blogspirit-business.com`. Blog feeds are built on `http`, since blog subdomains serve no certificate for their own name.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -3159,12 +3177,15 @@ Discovers the news and events feeds of a Sportsregions club site. A club on its 
 
 ### Ochanoko Net
 
-Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
+Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop, and the news and diary feeds of a homepage made with its homepage builder. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{shop}.ocnk.net` | Products (RSS 1.0) |
+| `{homepage}.ocnk.me`, `{homepage}.salon.tm` or `{homepage}.style.tm` | Posts · news · diary<sup>†</sup> (RSS) |
 | `{host}` | Products (RSS 1.0) |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Blogia
 
@@ -3894,7 +3915,7 @@ Use the Platform discovery function directly to get URIs without validation:
 ```typescript
 import { discoverUrisFromPlatform, youtubeHandler } from 'feedscout/platform'
 
-const uris = await discoverUrisFromPlatform(htmlContent, undefined, {
+const uris = await discoverUrisFromPlatform(htmlContent, {
   baseUrl: 'https://www.youtube.com/@mkbhd',
   handlers: [youtubeHandler],
 })
@@ -3946,9 +3967,9 @@ const uris = await discoverUrisFromPlatform(htmlContent, undefined, {
 // ]
 ```
 
-The arguments are the page content, the response headers, the options, an optional `fetchFn` that is passed on to handlers, and an optional `onError` that receives a throw from a handler or from `enrichFn`. Pass `undefined` for content or headers you do not have.
+The arguments are the page content, `undefined` when you do not have it, and the options. The options also take the response `headers`, a `fetchFn` that is passed on to handlers, and an `onError` that receives a throw from a handler or from `enrichFn`.
 
-The options also take an optional `requestedUrl`: the URL you asked for, when the fetch ended on another one. When no handler generates feeds for `baseUrl`, the handlers run on `requestedUrl` without the content and headers, which belong to the other page. Two cases are left out. A `requestedUrl` on another host than `baseUrl` is not tried, since a site that moved can still serve its old feeds with nothing new in them. A handler that matches `baseUrl` alone and stops matching with the content and headers has declined that page, and is skipped.
+`requestedUrl` is optional too: the URL you asked for, when the fetch ended on another one. When no handler generates feeds for `baseUrl`, the handlers run on `requestedUrl` without the content and headers, which belong to the other page. Two cases are left out. A `requestedUrl` on another host than `baseUrl` is not tried, since a site that moved can still serve its old feeds with nothing new in them. A handler that matches `baseUrl` alone and stops matching with the content and headers has declined that page, and is skipped.
 
 > [!NOTE]
 > The YouTube handler requires HTML content for `@handle`, `/user/`, `/c/`, and video URLs to extract the channel ID. For `/channel/UC...` URLs, no content is needed.
@@ -3999,7 +4020,7 @@ The context holds what the Platform method knows about the page beside its URL: 
 
 `resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
-`readLink` reads a link from the page against the page's first `<base href>`, or the URL the page was fetched under when it has none, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. A base the hooks refuse counts as no base. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses. A link it returns is a `ResolvedUrl`, trousse's type for a url the hooks resolved.
+`readLink` reads a link from the page against the page's first `<base href>`, or the URL the page was fetched under when it has none, through the same hooks, so `matchUrlFn` changes no link. A base the hooks refuse counts as no base. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses. A link it returns is a `ResolvedUrl`, trousse's type for a url the hooks resolved.
 
 ### Declaring Feeds
 

@@ -1,10 +1,10 @@
 import {
   type ComposedUrlHooks,
   coerceArray,
+  getKeptUrl,
   isObject,
   isPresent,
   isString,
-  normalizeUrl,
 } from 'trousse'
 import {
   type DiscoverInput,
@@ -21,17 +21,16 @@ import {
 import { discoverUris } from '../uris/index.js'
 import {
   defaultHooks,
-  keepsServerSpelling,
   processConcurrently,
   releaseParsedPage,
   toPositiveInteger,
-  withAnsweredUrls,
   withTextBody,
 } from '../utils.js'
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   attempt,
   fetchPage,
+  getDedupeKey,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
@@ -41,10 +40,21 @@ import {
   stripHash,
 } from './utils.js'
 
-// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
-// `?output=rss2&tags=x` a handler builds, and both are one feed.
-const getDedupeKey = (matchedUri: string): string => {
-  return normalizeUrl(matchedUri, { sortQueryParams: true })
+// Fallback guesses are tried after `maxUris` may be spent, so they are limited on their own.
+const maxFallbackGuesses = 50
+
+// A result under the URL its page was fetched from comes back under the URL to keep. An extractor
+// that sets another URL keeps its own.
+const keepUrl = <TValid>(
+  result: DiscoverResult<TValid>,
+  fetchedUrl: string,
+  keptUrl: string | undefined,
+): DiscoverResult<TValid> => {
+  if (!keptUrl || result.url !== fetchedUrl) {
+    return result
+  }
+
+  return { ...result, url: keptUrl }
 }
 
 const runDiscover = async <TValid>(
@@ -56,6 +66,7 @@ const runDiscover = async <TValid>(
     methods,
     extractFn,
     resolveSiteUrlFn,
+    isEmptyInputFn,
     ignoredExtensions,
     acceptHeader,
     stopOnFirstMethod = false,
@@ -66,14 +77,9 @@ const runDiscover = async <TValid>(
     onProgress,
     onStep,
     onError,
-    answeredUrls = [],
   } = options
-  const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
+  const fetchFn = withTextBody(options.fetchFn)
   const hooks = composeDiscoverHooks(options)
-
-  const readDedupeKey = (url: string): string => {
-    return getDedupeKey(hooks.unrepaired.matchUrl(url))
-  }
 
   const reportStep = (step: DiscoverStep): void => {
     const url = 'url' in step ? step.url : undefined
@@ -81,8 +87,7 @@ const runDiscover = async <TValid>(
     attempt(() => onStep?.(step), undefined, 'onStep', onError, url)
   }
 
-  // Sanitize numeric options: reject NaN, < 1, and non-integer values, which
-  // would otherwise hang the worker loop or fetch nothing.
+  // An invalid number would hang the worker loop or fetch nothing.
   const safeConcurrency = toPositiveInteger(concurrency, 3)
   // No limit is a valid choice, which toPositiveInteger would read as invalid.
   const safeMaxUris =
@@ -96,20 +101,23 @@ const runDiscover = async <TValid>(
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
+  const fetchedInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
   }
 
-  if (!sourceInput) {
+  if (!fetchedInput) {
     return []
   }
+
+  const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput
 
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
   // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
   // built from it, and only the links its content writes in full are read.
-  const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
+  const isUrlRefused = isObject(input) && !keptInputUrl
+  const sourceUrl = isUrlRefused ? undefined : sourceInput.url
   // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
   const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
@@ -125,7 +133,7 @@ const runDiscover = async <TValid>(
       })
 
       if (result.isValid) {
-        return [result]
+        return [keepUrl(result, sourceInput.url, keptInputUrl)]
       }
     } catch (error) {
       reportError(onError, error, { phase: 'extractFn', url: sourceInput.url })
@@ -158,10 +166,7 @@ const runDiscover = async <TValid>(
     }
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
-    const siteHooks = keepsServerSpelling(namedSiteUrl, answeredUrls, hooks)
-      ? hooks.unrepaired
-      : hooks
-    const siteUrl = siteHooks.resolveUrl(namedSiteUrl)
+    const siteUrl = hooks.resolveUrl(namedSiteUrl)
 
     if (siteUrl) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
@@ -202,10 +207,16 @@ const runDiscover = async <TValid>(
     }
   }
 
+  // The input is the address of one feed, not a page of a site. On a host shared by many authors, a
+  // guess beside it is another author's feed.
+  if (!siteInput && isEmptyInputFn?.(sourceInput)) {
+    methodsConfig.guess = undefined
+  }
+
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })
 
-  const urisByMethod = await discoverUris(methodsConfig, fetchFn, options, answeredUrls)
+  const urisByMethod = await discoverUris(methodsConfig, fetchFn, options)
 
   reportStep({ step: 'collect', status: 'end' })
 
@@ -222,6 +233,7 @@ const runDiscover = async <TValid>(
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks
     entries: Array<DiscoverUriEntry>
+    isFallback: boolean
   }> = []
   let remaining = safeMaxUris
 
@@ -235,9 +247,15 @@ const runDiscover = async <TValid>(
     }
 
     const methodHooks = composeMethodHooks(options, methodConfig.options)
+    const isFallback = method === 'guess' && !!methodsConfig.guess?.options.onlyIfNoneFound
+
+    // Guess is the last method, so no other one draws on this limit.
+    if (isFallback) {
+      remaining = maxFallbackGuesses
+    }
 
     if (remaining <= 0) {
-      methodGroups.push({ method, methodHooks, entries: [] })
+      methodGroups.push({ method, methodHooks, entries: [], isFallback })
       continue
     }
 
@@ -246,19 +264,11 @@ const runDiscover = async <TValid>(
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
     const baseUrl = method === 'feed' ? sourceUrl : pageUrl
-    const resolveUri: ResolveUrlFn = (uri, base) => {
-      // The Headers method returns links as written. The others return urls the hooks read, or ones
-      // built on a url the server answered with.
-      const isUnrepaired =
-        method !== 'headers' && keepsServerSpelling(uri, answeredUrls, methodHooks)
-
-      return (isUnrepaired ? methodHooks.unrepaired : methodHooks).resolveUrl(uri, base)
-    }
     const normalized = rawUris
       .map((entry) => {
         return normalizeUriEntry(
           entry,
-          resolveUri,
+          methodHooks.resolveUrl,
           baseUrl,
           ignoredExtensions,
           hooks.unrepaired.matchUrl,
@@ -272,7 +282,7 @@ const runDiscover = async <TValid>(
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map(readDedupeKey)
+      const keys = coerceArray(entry.uri).map((uri) => getDedupeKey(uri, hooks))
 
       if (keys.some((key) => seen.has(key))) {
         return false
@@ -286,56 +296,69 @@ const runDiscover = async <TValid>(
     })
 
     const capped = unique.slice(0, remaining)
+
+    // A candidate past the limit is never fetched, so a fallback guess may still offer its URL.
+    for (const entry of unique.slice(remaining)) {
+      for (const uri of coerceArray(entry.uri)) {
+        seen.delete(getDedupeKey(uri, hooks))
+      }
+    }
+
     remaining -= capped.length
-    methodGroups.push({ method, methodHooks, entries: capped })
+    methodGroups.push({ method, methodHooks, entries: capped, isFallback })
   }
 
   // Step 5: Validate discovered URIs.
-  const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
+  // Fallback guesses may never run, so they join the total once they start.
+  let total = methodGroups.reduce((sum, group) => {
+    return group.isFallback ? sum : sum + group.entries.length
+  }, 0)
   const recorded: Array<{
     entryIndex: number
-    key: string
+    keys: Array<string>
     result: DiscoverResult<TValid>
   }> = []
+  const recordedKeys = new Set<string>()
 
   let tested = 0
   let found = 0
 
-  // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
-  // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
-  const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
-    const key = readDedupeKey(result.url)
-    const existing = recorded.find((record) => {
-      return record.key === key && record.result.isValid === result.isValid
-    })
+  // A redirect to a signed URL ends on another one each time, so a repeat shares the final URL or
+  // the URL to keep. URLs compare as matchUrlFn gives, and an invalid result repeats no valid one.
+  const recordResult = (
+    result: DiscoverResult<TValid>,
+    finalUrl: string,
+    entryIndex: number,
+  ): void => {
+    const keys = [finalUrl, result.url].map(
+      (url) => `${result.isValid} ${getDedupeKey(url, hooks)}`,
+    )
 
-    if (!existing) {
-      recorded.push({ entryIndex, key, result })
-
-      if (result.isValid) {
-        found += 1
-      }
-
-      return
+    if (result.isValid && !keys.some((key) => recordedKeys.has(key))) {
+      found += 1
     }
 
-    if (entryIndex < existing.entryIndex) {
-      existing.entryIndex = entryIndex
-      existing.result = result
+    for (const key of keys) {
+      recordedKeys.add(key)
     }
+
+    recorded.push({ entryIndex, keys, result })
   }
 
   const fetchAndExtract = async (
     url: string,
     methodHooks: ComposedUrlHooks,
-  ): Promise<DiscoverResult<TValid>> => {
+  ): Promise<{ extracted: DiscoverResult<TValid>; finalUrl: string }> => {
     try {
-      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const { keptUrl, ...page } = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const result = await extractFn({ ...page, content: page.content ?? '' })
 
-      return await extractFn({ ...page, content: page.content ?? '' })
+      // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
+      const finalUrl = getKeptUrl(url, { url: result.url })
+
+      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl }
     } catch (error) {
-      return { url, isValid: false, error }
+      return { extracted: { url, isValid: false, error }, finalUrl: url }
     }
   }
 
@@ -348,12 +371,12 @@ const runDiscover = async <TValid>(
     const alternatives = coerceArray(entry.uri)
 
     for (const [index, url] of alternatives.entries()) {
-      const extracted = await fetchAndExtract(url, methodHooks)
+      const { extracted, finalUrl } = await fetchAndExtract(url, methodHooks)
       const result = entry.hint
         ? { ...extracted, method, hint: entry.hint }
         : { ...extracted, method }
 
-      recordResult(result, entryIndex)
+      recordResult(result, finalUrl, entryIndex)
 
       // The total counts candidates, so a candidate counts as tested once no alternative is left
       // to try.
@@ -369,7 +392,6 @@ const runDiscover = async <TValid>(
         url,
       )
 
-      // Stop trying alternatives on first valid result.
       if (result.isValid) {
         break
       }
@@ -378,9 +400,13 @@ const runDiscover = async <TValid>(
 
   let entryOffset = 0
 
-  for (const { method, methodHooks, entries } of methodGroups) {
-    if (stopOnFirstResult && found > 0) {
+  for (const { method, methodHooks, entries, isFallback } of methodGroups) {
+    if ((stopOnFirstResult || isFallback) && found > 0) {
       break
+    }
+
+    if (isFallback) {
+      total += entries.length
     }
 
     const foundBefore = found
@@ -414,11 +440,33 @@ const runDiscover = async <TValid>(
   }
 
   // Candidates finish in any order, so the results follow the order the candidates were listed in.
-  const results = recorded
-    .sort((first, second) => first.entryIndex - second.entryIndex)
-    .map((record) => record.result)
+  recorded.sort((first, second) => first.entryIndex - second.entryIndex)
 
-  return includeInvalid ? results : results.filter((result) => result.isValid)
+  // Candidates that redirect to one URL, like /feed and /rss on WordPress, are one result, under
+  // the URL to keep for the earliest one, so its method and hint do not depend on fetch timing.
+  const listedKeys = new Set<string>()
+  const results: Array<DiscoverResult<TValid>> = []
+
+  for (const { keys, result } of recorded) {
+    if (!keys.some((key) => listedKeys.has(key))) {
+      results.push(result)
+    }
+
+    for (const key of keys) {
+      listedKeys.add(key)
+    }
+  }
+
+  const firstValid = results.find((result) => result.isValid)
+
+  return results.filter((result) => {
+    if (!result.isValid) {
+      return includeInvalid
+    }
+
+    // Candidates checked at the same time can all be valid before the run stops.
+    return !stopOnFirstResult || result === firstValid
+  })
 }
 
 export const discover = async <TValid>(

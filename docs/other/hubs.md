@@ -37,7 +37,7 @@ Each result contains the hub and topic URLs:
 }
 ```
 
-Without a `rel="self"` link, `topic` falls back to the input URL. A document whose `rel="self"` link resolves to nothing returns no hubs, since their topic is unknown. A hub found by two methods with the same topic is returned once.
+Without a `rel="self"` link, `topic` falls back to the input URL without its `#` part. See [Redirects](/customization/data-fetching#redirects) for the URL a redirected input gets. A document whose `rel="self"` link resolves to nothing returns no hubs, since their topic is unknown. A hub found by two methods with the same topic is returned once.
 
 ## Discovery Methods
 
@@ -144,7 +144,7 @@ const content = await response.text()
 
 const hubs = await discoverHubs(
   {
-    url: 'https://example.com/feed.xml',
+    url: response.url,
     content,
     headers: response.headers,
   },
@@ -153,6 +153,31 @@ const hubs = await discoverHubs(
   },
 )
 ```
+
+## Hubs During Feed Discovery
+
+`discoverFeeds` fetches every feed it validates. To get the hubs without a second request, wrap the extractor and pass its input to `discoverHubs`:
+
+```typescript
+import { discoverFeeds, discoverHubs } from 'feedscout'
+import { defaultExtractFn } from 'feedscout/feeds'
+
+const feeds = await discoverFeeds('https://example.com', {
+  extractFn: async (input) => {
+    const result = await defaultExtractFn(input)
+
+    if (!result.isValid) {
+      return result
+    }
+
+    const hubs = await discoverHubs(input, { methods: ['headers', 'feed'] })
+
+    return { ...result, hubs }
+  },
+})
+```
+
+Each valid result has a `hubs` array next to its feed fields. For a feed without a `rel="self"` link, the `topic` is the final URL of the feed, after a temporary redirect too, so it can differ from the `url` of the result.
 
 ## Custom Fetch Function
 

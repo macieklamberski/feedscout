@@ -5,7 +5,6 @@ import {
   composeUrlHooks,
   decodePercent,
   escapeRegex,
-  getOrigin,
   includesAnyOf,
   isAnyOf,
   isInteger,
@@ -249,8 +248,7 @@ export const composeHint = (key: string, format?: DiscoverUriHint['format']): Di
   return { key, label, format }
 }
 
-// A response is only acceptable when its status is in the 2xx range. A missing
-// status means the body was supplied directly (no fetch), so treat it as valid.
+// A missing status means the body was supplied without a fetch.
 export const isSuccessfulStatus = (status: number | undefined): boolean => {
   return status === undefined || (status >= 200 && status < 300)
 }
@@ -273,49 +271,11 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
   }
 }
 
-// A fetch function that records the url of each answer, for keepsServerSpelling.
-export const withAnsweredUrls = (fetchFn: FetchFn, answeredUrls: Array<string>): FetchFn => {
-  return async (url, options) => {
-    const response = await fetchFn(url, options)
-    const answeredUrl = defaultHooks.unrepaired.resolveUrl(response.url, url)
-
-    if (answeredUrl) {
-      answeredUrls.push(answeredUrl)
-    }
-
-    return response
-  }
-}
-
-// Whether a url is built on an address a server answered with, whose spelling the repair would
-// change. A url from a handler, an enricher or a resolveSiteUrlFn can be one, or a link as read,
-// which still needs the repair.
-export const keepsServerSpelling = (
-  url: string | undefined,
-  answeredUrls: Array<string>,
-  hooks: ComposedUrlHooks,
-): boolean => {
-  const origin = getOrigin(url)
-
-  return answeredUrls.some((answeredUrl) => {
-    return (
-      origin !== undefined &&
-      origin === getOrigin(answeredUrl) &&
-      hooks.repairUrl(answeredUrl) !== answeredUrl
-    )
-  })
-}
-
 // A fetch function that runs the caller's hooks on the url of each request and of its answer. One
 // they refuse is never requested, and a redirect to one counts as a failed fetch.
-export const withUrlHooks = (
-  fetchFn: FetchFn,
-  hooks: ComposedUrlHooks,
-  answeredUrls: Array<string>,
-): FetchFn => {
+export const withUrlHooks = (fetchFn: FetchFn, hooks: ComposedUrlHooks): FetchFn => {
   return async (url, options) => {
-    const requestHooks = keepsServerSpelling(url, answeredUrls, hooks) ? hooks.unrepaired : hooks
-    const requestUrl = requestHooks.resolveUrl(url)
+    const requestUrl = hooks.resolveUrl(url)
 
     if (!requestUrl) {
       throw createRefusedUrlError(url)
@@ -340,7 +300,6 @@ export const createRefusedUrlError = (url: string): Error => {
   return new Error(t(locales.errors.refusedUrl, { url }))
 }
 
-// Coerce to a positive integer, falling back when missing or invalid (NaN, < 1, non-integer).
 export const toPositiveInteger = (value: number | undefined, fallback: number): number => {
   return isInteger(value) && value >= 1 ? value : fallback
 }
@@ -625,8 +584,7 @@ const isMetaWithKey = (element: Element, key: string): boolean => {
   return isAnyOf(name, key) || isAnyOf(property, key)
 }
 
-// Check if HTML contains a meta tag matching a name or property attribute with the given
-// content value (case-insensitive prefix match).
+// Matches the start of the content value, in any case.
 export const hasMetaContent = (content: string, name: string, value: string): boolean => {
   return getParsedPage(content).metas.some((meta) => {
     return isMetaWithKey(meta, name) && startsWithAnyOf(meta.attribs.content, value)
@@ -693,7 +651,6 @@ export const hasMarker = (
   return false
 }
 
-// Read the content value of the first meta tag with the given name or property attribute.
 export const getMetaContent = (content: string, name: string): string | undefined => {
   return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }

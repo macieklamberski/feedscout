@@ -437,6 +437,13 @@ describe('b2evolutionHandler', () => {
       )
     })
 
+    it('should read a skin repeated many times in the feed link in linear time', () => {
+      const href = `https://example.com/index.php${'?tempskin='.repeat(120_000)}?tempskin=_rss2`
+      const value = `<link rel="alternate" type="application/rss+xml" href="${href}" />`
+
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toHaveLength(0)
+    })
+
     it('should return empty array for the 404 page of an unknown blog path', () => {
       const value = 'https://example.com/blogs/index.php/no-such-blog/'
 

@@ -59,6 +59,22 @@ describe('homelandHandler', () => {
       expect(homelandHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the user and topics feeds for a user page', () => {
+      const value = 'https://example.org/alice'
+      const expected = [
+        {
+          uri: 'https://example.org/alice/feed',
+          hint: { key: 'homeland:user', label: 'User' },
+        },
+        {
+          uri: 'https://example.org/topics/feed',
+          hint: { key: 'homeland:topics', label: 'Topics' },
+        },
+      ]
+
+      expect(homelandHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return only the topics feed elsewhere', () => {
       const value = 'https://example.org/topics'
       const expected = [

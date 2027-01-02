@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Handler needed for: board, site.
+// Handler needed for: blog, board, site.
 
 const legacyGeneratorRegex = /^Discuz! (?:Archiver )?\d/i
 
@@ -65,6 +65,10 @@ export const discuzHandler: PlatformHandler = {
 
     if (page.key === 'board') {
       return [feeds.getFeedEntry('board', { values }), feeds.getFeedEntry('site', { values })]
+    }
+
+    if (page.key === 'blog') {
+      return [feeds.getFeedEntry('blog', { values }), feeds.getFeedEntry('site', { values })]
     }
 
     return [feeds.getFeedEntry('site', { values })]

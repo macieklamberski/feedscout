@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test'
-import { collapseSlashRuns, normalizeUrl, resolveUrl, sleep } from 'trousse'
+import {
+  collapseSlashRuns,
+  type FetchFnRedirect,
+  normalizeUrl,
+  parseUrl,
+  resolveUrl,
+  sleep,
+} from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import { publiiHandler } from '../../feeds/platforms/publii.js'
 import type { FeedResult } from '../../feeds/types.js'
@@ -37,13 +44,238 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
   })
 }
 
-// These tests cover the generic discover engine co-located with this file (stop flags,
-// alternatives, progress, error handling, concurrency, fn injection). They drive it through
-// discoverFeeds because discover itself takes an internal options object where every fn is
-// mandatory plus a per-method defaults bundle; the wrapper is the public API that supplies those,
-// so each test only has to inject a mock fetchFn. Feed-specific behavior (platform/html/headers
-// methods, default options wiring) is covered in src/feeds/index.test.ts instead.
+// A page under the url as a real fetch reports it.
+const createPageFetch = (body: string): FetchFn => {
+  return async (url) => ({
+    headers: new Headers(),
+    body,
+    url: parseUrl(url)?.href ?? url,
+    status: 200,
+  })
+}
+
+// discover takes an internal options object, so these tests drive it through discoverFeeds.
 describe('discoverFeeds', () => {
+  describe('redirects', () => {
+    const createRedirectFetch = (redirects: Array<FetchFnRedirect>, url: string): FetchFn => {
+      return async () => ({ headers: new Headers(), body: rss, url, status: 200, redirects })
+    }
+
+    it('should keep the url asked for after a temporary redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return the new url after a permanent redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 301 }],
+        'https://example.com/feed.xml',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+    })
+
+    it('should return the url a permanent redirect gave before a temporary one', async () => {
+      const fetchFn = createRedirectFetch(
+        [
+          { url: 'https://example.com/rss', status: 301 },
+          { url: 'https://example.com/feed', status: 307 },
+        ],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should keep the url of a feed passed as the input after a temporary redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds('https://example.com/feed', { methods: ['guess'], fetchFn })
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return the first of two candidates that redirect to one feed', async () => {
+      const fetchFn: FetchFn = async (url) => ({
+        headers: new Headers(),
+        body: rss,
+        url: 'https://example.com/feed.xml',
+        status: 200,
+        redirects: [{ url, status: 302 }],
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed', '/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return a feed once when every request ends on another signed url', async () => {
+      const fetchFn: FetchFn = async (url) => ({
+        headers: new Headers(),
+        body: rss,
+        url: `https://storage.example.com/feed.xml?from=${encodeURIComponent(url)}`,
+        status: 200,
+        redirects: [
+          { url, status: 301 },
+          { url: 'https://example.com/feed', status: 302 },
+        ],
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/index.xml', '/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    describe('candidates that share one url in a chain', () => {
+      const chains: Record<string, { url: string; redirects: Array<FetchFnRedirect> }> = {
+        'https://example.com/atom': {
+          url: 'https://cdn1.example.net/feed.xml',
+          redirects: [
+            { url: 'https://example.com/atom', status: 301 },
+            { url: 'https://example.com/feed', status: 302 },
+          ],
+        },
+        'https://example.com/rss': {
+          url: 'https://cdn1.example.net/feed.xml',
+          redirects: [{ url: 'https://example.com/rss', status: 302 }],
+        },
+        'https://example.com/index.xml': {
+          url: 'https://cdn2.example.net/feed.xml',
+          redirects: [
+            { url: 'https://example.com/index.xml', status: 301 },
+            { url: 'https://example.com/feed', status: 302 },
+          ],
+        },
+      }
+      const discoverWithDelays = async (
+        delays: Record<string, number>,
+        uris = ['/atom', '/rss', '/index.xml'],
+      ): Promise<Array<string>> => {
+        const results = await discoverFeeds(
+          { url: 'https://example.com', content: '<html></html>' },
+          {
+            methods: { guess: { uris } },
+            fetchFn: async (url) => {
+              await sleep(delays[url] ?? 0)
+
+              return { headers: new Headers(), body: rss, status: 200, ...chains[url] }
+            },
+          },
+        )
+
+        return results.map((result) => result.url)
+      }
+
+      it('should return the feed once when the first candidate finishes first', async () => {
+        const value = {
+          'https://example.com/rss': 10,
+          'https://example.com/index.xml': 20,
+        }
+        const expected = ['https://example.com/feed']
+
+        expect(await discoverWithDelays(value)).toEqual(expected)
+      })
+
+      it('should return the feed once when the first candidate finishes last', async () => {
+        const value = {
+          'https://example.com/index.xml': 10,
+          'https://example.com/atom': 20,
+        }
+        const expected = ['https://example.com/feed']
+
+        expect(await discoverWithDelays(value)).toEqual(expected)
+      })
+
+      it('should return the feed once when a dropped candidate links the two others', async () => {
+        const value = ['/rss', '/atom', '/index.xml']
+        const expected = ['https://example.com/rss']
+
+        expect(await discoverWithDelays({}, value)).toEqual(expected)
+      })
+    })
+
+    it('should resolve the links of a page against the url it redirected to', async () => {
+      const fetchFn: FetchFn = (url) => {
+        if (url === 'https://example.com/') {
+          return {
+            headers: new Headers(),
+            body: '<link rel="alternate" type="application/rss+xml" href="feed.xml">',
+            url: 'https://example.com/en/',
+            status: 200,
+            redirects: [{ url, status: 302 }],
+          }
+        }
+
+        return { headers: new Headers(), body: rss, url, status: 200, redirects: [] }
+      }
+      const value = await discoverFeeds('https://example.com/', { methods: ['html'], fetchFn })
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/en/feed.xml'])
+    })
+
+    it('should return the final url when resolveUrlFn refuses the one to keep', async () => {
+      const fetchFn = createRedirectFetch(
+        [
+          { url: 'https://example.com/feed', status: 301 },
+          { url: 'https://refused.example.org/feed', status: 302 },
+        ],
+        'https://example.com/feed.xml',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        {
+          methods: { guess: { uris: ['/feed'] } },
+          fetchFn,
+          resolveUrlFn: (url, baseUrl) => {
+            const resolved = resolveUrl(url, baseUrl)
+
+            return resolved?.includes('refused.example.org') ? undefined : resolved
+          },
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+    })
+
+    it('should keep a url a custom extractFn sets itself', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://example.com/feed.xml',
+      )
+      const extractFn: DiscoverExtractFn<FeedResult> = () => {
+        return { url: 'https://example.com/chosen.xml', isValid: true, format: 'rss' }
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn, extractFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/chosen.xml'])
+    })
+  })
+
   describe('stopOnFirstMethod', () => {
     it('should fall through to next method when first method URIs are all invalid', async () => {
       const platformHandler: PlatformHandler = {
@@ -289,6 +521,98 @@ describe('discoverFeeds', () => {
 
       expect(value).toEqual(expected)
       expect(fetchCount).toBe(1)
+    })
+
+    it('should return one valid result when candidates are checked at the same time', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/feed1': rss,
+        'https://example.com/feed2': rss,
+        'https://example.com/feed3': rss,
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2', '/feed3'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          concurrency: 3,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed1',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return the valid result listed first when a later one finishes sooner', async () => {
+      const mockFetch: FetchFn = async (url) => {
+        await sleep(url.endsWith('/feed1') ? 10 : 0)
+
+        return { headers: new Headers(), body: rss, url, status: 200 }
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          concurrency: 2,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed1',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep the invalid results beside the one valid result', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/feed1': '<html></html>',
+        'https://example.com/feed2': rss,
+        'https://example.com/feed3': rss,
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2', '/feed3'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          includeInvalid: true,
+          concurrency: 3,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        { url: 'https://example.com/feed1', isValid: false, method: 'guess' },
+        {
+          url: 'https://example.com/feed2',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
     })
   })
 
@@ -1022,6 +1346,113 @@ describe('discoverFeeds', () => {
       expect(fetchedUrls).toHaveLength(0)
     })
 
+    it('should not fetch the page of an input object again', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetchFn: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return mockFetch(url)
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<a href="https://example.com">RSS feed</a>' },
+        { methods: ['html'], fetchFn: recordingFetchFn },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    })
+
+    it('should not fetch the page of an input object again when matchUrlFn returns no URL', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetchFn: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return mockFetch(url)
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<a href="https://example.com">RSS feed</a>' },
+        {
+          methods: ['html'],
+          fetchFn: recordingFetchFn,
+          matchUrlFn: (url) => url.replace('https://', ''),
+        },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    })
+
+    it('should return the platform feed an input object names under the URL as typed', async () => {
+      const value = await discoverFeeds(
+        { url: 'https://Medium.com/feed/@alice' },
+        {
+          methods: ['platform'],
+          fetchFn: async (url) => ({ headers: new Headers(), body: rss, url, status: 200 }),
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://Medium.com/feed/@alice'])
+    })
+
+    const respelledFeeds = [
+      'https://Medium.com/feed/@alice',
+      'https://medium.com:443/feed/@alice#x',
+      'feed://Medium.com/feed/@alice',
+      'https://Alice.substack.com/feed',
+      'https://GitHub.com/alice/blog/releases.atom',
+    ]
+
+    it.each(respelledFeeds)(
+      'should fetch the platform feed "%s" once when it answers with a page',
+      async (value) => {
+        const fetchedUrls: Array<string> = []
+        const mockFetch = createPageFetch('<html></html>')
+        const recordingFetchFn: FetchFn = (url) => {
+          fetchedUrls.push(url)
+
+          return mockFetch(url)
+        }
+
+        await discoverFeeds(value, { methods: ['platform'], fetchFn: recordingFetchFn })
+
+        expect(fetchedUrls).toHaveLength(1)
+      },
+    )
+
+    it('should run a platform handler on the page of an input object only', async () => {
+      const handledUrls: Array<string> = []
+      const handler: PlatformHandler = {
+        match: () => true,
+        resolve: (url) => {
+          handledUrls.push(url)
+
+          return []
+        },
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com/a', content: '<html></html>' },
+        {
+          methods: { platform: { handlers: [handler] } },
+          fetchFn: createMockFetch({}),
+          resolveUrlFn: (url) => url.replace('https://example.com/', 'https://example.com/p/'),
+        },
+      )
+
+      expect(handledUrls).toEqual(['https://example.com/p/a'])
+    })
+
+    it('should return the feed of an input object under the URL as typed', async () => {
+      const value = await discoverFeeds(
+        { url: 'https://Example.com/feed.xml', content: rss },
+        { methods: ['html'] },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://Example.com/feed.xml'])
+    })
+
     it('should resolve no link against the input object URL when the caller repairUrlFn returns an empty string', async () => {
       const fetchedUrls: Array<string> = []
       const recordingFetch: FetchFn = (url) => {
@@ -1516,6 +1947,50 @@ describe('discoverFeeds', () => {
     })
   })
 
+  describe('links with a hash', () => {
+    it('should spend one candidate on links to one feed that differ only after the hash', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({
+          headers: new Headers(),
+          body: '',
+          url,
+          status: 404,
+        })
+      }
+      const content = `
+        <a href="https://feeds.example.com/index.atom#cb1-1">First line</a>
+        <a href="https://feeds.example.com/index.atom#cb1-2">Second line</a>
+        <a href="/atom.xml">Atom</a>
+      `
+      const expected = ['https://feeds.example.com/index.atom', 'https://example.com/atom.xml']
+
+      await discoverFeeds(
+        { url: 'https://example.com/', content },
+        { methods: ['html'], fetchFn: mockFetch, maxUris: 2 },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should return the address of a feed without the hash of its link', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/index.atom': rss,
+        'https://example.com/index.atom#cb1-1': rss,
+      })
+      const feeds = await discoverFeeds(
+        { url: 'https://example.com/', content: '<a href="/index.atom#cb1-1">First line</a>' },
+        { methods: ['html'], fetchFn: mockFetch },
+      )
+      const feedUrls = feeds.map((feed) => feed.url)
+      const expected = ['https://example.com/index.atom']
+
+      expect(feedUrls).toEqual(expected)
+    })
+  })
+
   describe('maxUris', () => {
     it('should fetch every candidate when maxUris is Infinity', async () => {
       const fetchedUrls: Array<string> = []
@@ -1537,6 +2012,193 @@ describe('discoverFeeds', () => {
       )
 
       expect(fetchedUrls).toHaveLength(60)
+    })
+  })
+
+  describe('guess onlyIfNoneFound', () => {
+    const content =
+      '<html><head><link rel="alternate" type="application/rss+xml" href="/linked.xml"></head></html>'
+    const linkedUrl = 'https://example.com/linked.xml'
+    const guessUrl = 'https://example.com/guess-feed'
+
+    const createCountingFetch = (feedUrls: Array<string>, fetchedUrls: Array<string>): FetchFn => {
+      return (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({
+          headers: new Headers(),
+          body: feedUrls.includes(url) ? rss : '',
+          url,
+          status: 200,
+        })
+      }
+    }
+
+    it('should not try a guess when an earlier method found a feed', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([linkedUrl, guessUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl])
+    })
+
+    it('should try the guesses when the earlier methods found no valid feed', async () => {
+      const fetchedUrls: Array<string> = []
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([guessUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
+      expect(value).toMatchObject([{ url: guessUrl, isValid: true, method: 'guess' }])
+    })
+
+    it('should keep every feed of the method that found one', async () => {
+      const twoLinks =
+        '<html><body><a href="/rss.xml">RSS</a><a href="/atom.xml">Atom</a></body></html>'
+      const expected = ['https://example.com/rss.xml', 'https://example.com/atom.xml']
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: twoLinks },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([...expected, guessUrl], []),
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(expected)
+    })
+
+    it('should try the guesses when the earlier candidates used up maxUris', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: 1,
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
+    })
+
+    it('should try a guess that a page link past maxUris also names', async () => {
+      const fetchedUrls: Array<string> = []
+      const twoLinks =
+        '<html><body><a href="/linked.xml">RSS</a><a href="/feed">Feed</a></body></html>'
+      const expected = [linkedUrl, 'https://example.com/feed']
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: twoLinks },
+        {
+          methods: { html: true, guess: { uris: ['/feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: 1,
+        },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should not try a guess a second time when a page link already named it', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/linked.xml'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl])
+    })
+
+    it('should try at most 50 guesses when maxUris is Infinity', async () => {
+      const fetchedUrls: Array<string> = []
+      const uris = Array.from({ length: 60 }, (_, index) => `/feed-${index}`)
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        {
+          methods: { guess: { uris, onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: Number.POSITIVE_INFINITY,
+        },
+      )
+
+      expect(fetchedUrls).toHaveLength(50)
+    })
+
+    it('should add the guesses to the progress total once they start', async () => {
+      const progressUpdates: Array<DiscoverProgress> = []
+      const expected = [
+        { tested: 1, total: 1, found: 0, current: linkedUrl },
+        { tested: 2, total: 2, found: 1, current: guessUrl },
+      ]
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([guessUrl], []),
+          onProgress: (progress) => {
+            progressUpdates.push(progress)
+          },
+        },
+      )
+
+      expect(progressUpdates).toMatchObject(expected)
+    })
+
+    it('should leave skipped guesses out of the progress total and the steps', async () => {
+      const progressUpdates: Array<DiscoverProgress> = []
+      const steps: Array<DiscoverStep> = []
+      const expected = [{ tested: 1, total: 1, found: 1, current: linkedUrl }]
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([linkedUrl], []),
+          onProgress: (progress) => {
+            progressUpdates.push(progress)
+          },
+          onStep: (step) => {
+            steps.push(step)
+          },
+        },
+      )
+      const validatedMethods = steps
+        .filter((step) => step.step === 'validate' && step.status === 'start')
+        .map((step) => step.method)
+
+      expect(progressUpdates).toMatchObject(expected)
+      expect(validatedMethods).toEqual(['html'])
+    })
+
+    it('should try the guesses beside other methods when the option is off', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: false } },
+          fetchFn: createCountingFetch([linkedUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
     })
   })
 
@@ -2456,12 +3118,30 @@ describe('discoverFeeds', () => {
       expect(throwing()).rejects.toThrow(locales.errors.headersMethodRequiresHeaders)
     })
 
-    it('should throw error when guess method requested without url', () => {
-      // @ts-expect-error: This is for testing purposes.
-      const throwing = () => discoverFeeds({ content: '<html></html>' }, { methods: ['guess'] })
+    const refusedUrls = ['', 'alice@example.com', undefined as never]
 
-      expect(throwing()).rejects.toThrow(locales.errors.guessMethodRequiresUrl)
-    })
+    it.each(refusedUrls)(
+      'should read only the full links of an input object with the url "%s"',
+      async (url) => {
+        const contexts: Array<DiscoverErrorContext> = []
+        const content = '<a href="/rss">RSS</a><a href="https://example.com/feed.xml">RSS</a>'
+        const value = await discoverFeeds(
+          { url, content },
+          {
+            methods: ['platform', 'html', 'guess'],
+            fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+            includeInvalid: true,
+            onError: (_error, context) => {
+              contexts.push(context)
+            },
+          },
+        )
+        const expected: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url: url ?? '' }]
+
+        expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+        expect(contexts).toEqual(expected)
+      },
+    )
   })
 
   describe('extractFn receives status and headers', () => {

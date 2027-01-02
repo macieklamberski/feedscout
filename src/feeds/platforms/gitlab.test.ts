@@ -108,10 +108,10 @@ describe('parseGitlabUrl', () => {
   })
 
   it('should return undefined for a page key that names no project', () => {
-    const value = 'https://gitlab.com/explore/projects/topics/python'
-    const topicPage: object = { key: 'topic', values: { topic: 'python' } }
+    const value = 'https://gitlab.com/explore/snippets'
+    const snippetsPage: object = { key: 'snippets', values: {} }
 
-    spyOn(gitlab.pages, 'readUrl').mockReturnValue(topicPage as GitlabPage)
+    spyOn(gitlab.pages, 'readUrl').mockReturnValue(snippetsPage as GitlabPage)
 
     expect(parseGitlabUrl(value)).toBeUndefined()
   })
@@ -252,6 +252,18 @@ describe('gitlabHandler', () => {
         {
           uri: 'https://gitlab.com/gitlab-org/gitlab.atom',
           hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the topic feed for a topic page', () => {
+      const value = 'https://gitlab.com/explore/projects/topics/python'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gitlab.com/explore/projects/topics/python.atom',
+          hint: { key: 'gitlab:topic', label: 'Topic' },
         },
       ]
 

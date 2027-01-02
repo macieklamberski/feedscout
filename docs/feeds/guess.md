@@ -21,6 +21,8 @@ Many websites place feeds at predictable paths. The Guess method tests these pat
 
 Each path is appended to the base URL and checked for a valid feed.
 
+No path is tested when the input URL answers with an RSS or Atom feed whose elements are all empty, `additionalBaseUrls` included. That URL is the address of one feed, and on a host shared by many authors a guessed path can be someone else's.
+
 ## Ancestor Paths
 
 Some sites serve their feed from a section directory, not the root. An example is a post at `/blog/post-slug/` with the feed at `/blog/feed.xml`. In addition to the root-level paths, the Guess method tests path-style URIs against the directory ancestors of the base URL:
@@ -179,9 +181,30 @@ This will test:
 - `https://feeds.example.com/feed`
 - (and the same for `/rss.xml`)
 
+### Only When Nothing Was Found
+
+Set `onlyIfNoneFound` to try the guesses only when no earlier method found a valid feed:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    platform: true,
+    html: true,
+    headers: true,
+    guess: {
+      onlyIfNoneFound: true,
+    },
+  },
+})
+```
+
+The earlier methods still return every feed they find, unlike with `stopOnFirstMethod`, which stops after the first method that finds one.
+
+These guesses don't count toward `maxUris`, so a page with many links still gets them. At most 50 are tried. The `total` that `onProgress` reports includes them once they start.
+
 ## Utility Functions
 
-### getWwwCounterpart
+### `getWwwCounterpart`
 
 Returns the www or non-www variant of a URL:
 
@@ -197,7 +220,7 @@ getWwwCounterpart('https://www.example.com')
 
 A host with no www variant, such as `www.com`, an IP address or `localhost`, comes back as it is.
 
-### getSubdomainVariants
+### `getSubdomainVariants`
 
 Generates subdomain variants of a URL:
 
@@ -211,7 +234,7 @@ getSubdomainVariants('https://example.com', ['blog', 'feeds'])
 // ]
 ```
 
-### generateUrlCombinations
+### `generateUrlCombinations`
 
 Combines base URLs with URI paths:
 
@@ -263,6 +286,8 @@ const feeds = await discoverFeeds(url, {
   methods: ['html', 'headers', 'guess'],
 })
 ```
+
+To skip it when the other methods found a feed, use [`onlyIfNoneFound`](#only-when-nothing-was-found).
 
 Since it generates many URLs to test, it's slower than HTML and Headers methods. Use it when:
 

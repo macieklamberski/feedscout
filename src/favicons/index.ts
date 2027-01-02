@@ -16,16 +16,15 @@ import {
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
-import { createEnrichFn } from '../common/enrich.js'
 import type { DiscoverEnrichFn, DiscoverInput, DiscoverResult } from '../common/types.js'
 import {
-  defaultFaviconEnrichers,
   defaultFeedOptions,
   defaultGuessOptions,
   defaultHeadersOptions,
   defaultHtmlOptions,
   defaultPlatformOptions,
 } from './defaults.js'
+import { createEnrichFaviconFn } from './enrich.js'
 import { defaultExtractFn } from './extractors.js'
 import type { DiscoverFaviconsOptions, FaviconResult } from './types.js'
 
@@ -57,7 +56,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
     options,
     isObject(platformOptions) ? platformOptions : {},
   )
-  const answeredUrls: Array<string> = []
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
   const getEnrichFn = (): DiscoverEnrichFn | undefined => {
@@ -68,11 +66,11 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
     // The composed hooks report a throw to onError, which the enrich function does not take.
     return (
       enrichFn ??
-      createEnrichFn(
-        { fetchFn, repairUrlFn: repairUrl, resolveUrlFn: unrepaired.resolveUrl },
-        defaultFaviconEnrichers,
-        answeredUrls,
-      )
+      createEnrichFaviconFn({
+        fetchFn,
+        repairUrlFn: repairUrl,
+        resolveUrlFn: unrepaired.resolveUrl,
+      })
     )
   }
 
@@ -82,7 +80,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       ...discoverOptions,
       methods,
       fetchFn,
-      answeredUrls,
       extractFn: options.extractFn ?? defaultExtractFn,
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,

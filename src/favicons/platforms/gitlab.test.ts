@@ -71,6 +71,12 @@ describe('gitlabHandler', () => {
     it('should return a ref for a user page', async () => {
       expect(await gitlabHandler.resolve('https://gitlab.com/alice')).toEqual([aliceRef])
     })
+
+    it('should return no ref for a topic page', () => {
+      const value = 'https://gitlab.com/explore/projects/topics/python'
+
+      expect(gitlabHandler.resolve(value)).toHaveLength(0)
+    })
   })
 })
 

@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'bun:test'
-import { getNodebbBase, isNodebbHeaders, nodebbHandler } from './nodebb.js'
+import { getNodebbBase, isNodebbHeaders, isNodebbHtml, nodebbHandler } from './nodebb.js'
 
 const nodebbHeaders = new Headers({ 'x-powered-by': 'NodeBB' })
+
+const nodebbHtml = `
+  <script id="ajaxify-data" type="application/json">
+    {"title":"[[pages:home]]","selectCategoryLabel":"[[pages:categories]]"}
+  </script>
+`
+
+describe('isNodebbHtml', () => {
+  it('should return true for the page data script', () => {
+    expect(isNodebbHtml(nodebbHtml)).toBe(true)
+  })
+
+  it('should return false for a link that names its own page data', () => {
+    const value = '<a href="/cart" data-ajaxify-data="{}">Cart</a>'
+
+    expect(isNodebbHtml(value)).toBe(false)
+  })
+})
 
 describe('isNodebbHeaders', () => {
   it('should return true for the NodeBB powered-by header', () => {
@@ -45,7 +63,16 @@ describe('nodebbHandler', () => {
       expect(isMatch).toBe(true)
     })
 
-    it('should not match without the header', () => {
+    it('should match a NodeBB page with a changed powered-by header', () => {
+      const isMatch = nodebbHandler.match('https://example.org/', {
+        content: nodebbHtml,
+        headers: new Headers({ 'x-powered-by': 'Example%20Forum' }),
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should not match without the script or the header', () => {
       expect(nodebbHandler.match('https://example.org/')).toBe(false)
     })
   })

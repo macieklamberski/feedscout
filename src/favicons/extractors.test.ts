@@ -45,6 +45,21 @@ describe('defaultExtractFn', () => {
       expect(await defaultExtractFn(value)).toEqual(expected)
     })
 
+    it('should return isValid: false for an image content-type with a zero content-length', async () => {
+      const value = {
+        url: 'https://example.com/favicon.ico',
+        content: '',
+        headers: new Headers({ 'content-type': 'image/x-icon', 'content-length': '0' }),
+        status: 200,
+      }
+      const expected = {
+        url: 'https://example.com/favicon.ico',
+        isValid: false,
+      }
+
+      expect(await defaultExtractFn(value)).toEqual(expected)
+    })
+
     it('should return isValid: false for text/html content-type without other signals', async () => {
       const value = {
         url: 'https://example.com/icon.png',
@@ -277,7 +292,7 @@ describe('defaultExtractFn', () => {
 
     it.todo('should not detect svg when <svg appears beyond the 200-char head slice', () => {
       // An <?xml document whose <svg tag only appears after 200+ characters of prolog and comments
-      // is not detected as an image because the check only inspects the first 200 characters; the
+      // is not detected as an image because the check only inspects the first 200 characters. The
       // desired boundary is undecided.
     })
   })

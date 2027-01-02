@@ -6,6 +6,7 @@ import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
+  DiscoverOnErrorFn,
   FetchFn,
   FetchFnOptions,
   MatchUrlFn,
@@ -64,6 +65,7 @@ describe('defaultFetchFn', () => {
       body: 'response body',
       url: 'https://example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -196,6 +198,7 @@ describe('defaultFetchFn', () => {
       body: 'feed content',
       url: 'https://example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(result).toEqual(expected)
@@ -215,6 +218,7 @@ describe('defaultFetchFn', () => {
       body: '',
       url: 'https://redirect.example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -233,6 +237,7 @@ describe('defaultFetchFn', () => {
       body: '<rss>feed content</rss>',
       url: '',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -251,9 +256,54 @@ describe('defaultFetchFn', () => {
       body: '',
       url: '',
       status: 404,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
+  })
+
+  it('should list every redirect it followed', async () => {
+    fetchSpy.mockImplementation(
+      createFetchMock((url: string) => {
+        if (url === 'https://example.com/feed') {
+          return createMockResponse({
+            url,
+            headers: new Headers({ location: '/feed.xml' }),
+            status: 302,
+          })
+        }
+
+        return createMockResponse({ url, text: async () => 'feed content' })
+      }),
+    )
+    const expected = {
+      headers: expect.any(Headers),
+      body: 'feed content',
+      url: 'https://example.com/feed.xml',
+      status: 200,
+      redirects: [{ url: 'https://example.com/feed', status: 302 }],
+    }
+
+    expect(await defaultFetchFn('https://example.com/feed')).toEqual(expected)
+  })
+
+  it('should give up after 30 seconds', async () => {
+    const { signal } = new AbortController()
+    const timeoutSpy = spyOn(AbortSignal, 'timeout').mockReturnValue(signal)
+    let capturedOptions: RequestInit | undefined
+    fetchSpy.mockImplementation(
+      createFetchMock((_url: string, options?: RequestInit) => {
+        capturedOptions = options
+        return createMockResponse({})
+      }),
+    )
+
+    await defaultFetchFn('https://example.com/feed.xml')
+
+    expect(timeoutSpy).toHaveBeenCalledWith(30_000)
+    expect(capturedOptions?.signal).toBe(signal)
+
+    timeoutSpy.mockRestore()
   })
 })
 
@@ -274,6 +324,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', fetchFn, hooks)).toEqual(expected)
@@ -293,6 +344,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com/redirected',
     }
 
     expect(await normalizeInput('https://example.com', redirectFetchFn, hooks)).toEqual(expected)
@@ -430,6 +482,7 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', streamFetchFn, hooks)).toEqual(expected)
@@ -450,27 +503,38 @@ describe('normalizeInput', () => {
       content: '<html></html>',
       headers,
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', headersFetchFn, hooks)).toEqual(expected)
   })
 
-  it('should return object input as-is', async () => {
+  it('should return object input under the url as typed', async () => {
     const value = {
       url: 'https://example.com',
       content: '<html>existing content</html>',
       headers: new Headers({ 'content-type': 'text/html' }),
     }
+    const expected = {
+      url: 'https://example.com',
+      content: '<html>existing content</html>',
+      headers: new Headers({ 'content-type': 'text/html' }),
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with only url', async () => {
     const value = {
       url: 'https://example.com',
     }
+    const expected = {
+      url: 'https://example.com',
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with url and content', async () => {
@@ -478,9 +542,34 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
       content: '<html></html>',
     }
+    const expected = {
+      url: 'https://example.com',
+      content: '<html></html>',
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
+
+  const refusedUrls = ['', '   ', 'alice@example.com', 'file:///Users/alice/feed.xml']
+
+  it.each(refusedUrls)(
+    'should keep and report the refused url "%s" of an object input',
+    async (url) => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const value = {
+        url,
+        content: '<rss></rss>',
+      }
+      const expected: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url }]
+      const onError: DiscoverOnErrorFn = (_error, context) => {
+        contexts.push(context)
+      }
+
+      expect(await normalizeInput(value, fetchFn, hooks, onError)).toEqual(value)
+      expect(contexts).toEqual(expected)
+    },
+  )
 
   it('should return nothing for null, which reports typeof object', async () => {
     expect(await normalizeInput(null as never, fetchFn, hooks)).toBeUndefined()
@@ -496,8 +585,13 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
       headers,
     }
+    const expected = {
+      url: 'https://example.com',
+      headers,
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with all fields', async () => {
@@ -507,8 +601,14 @@ describe('normalizeInput', () => {
       content: '<html>full content</html>',
       headers,
     }
+    const expected = {
+      url: 'https://example.com',
+      content: '<html>full content</html>',
+      headers,
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should handle empty string content from fetch', async () => {
@@ -525,6 +625,7 @@ describe('normalizeInput', () => {
       content: '',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', emptyFetchFn, hooks)).toEqual(expected)
@@ -565,6 +666,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 301,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', statusFetchFn, hooks)).toEqual(expected)
@@ -989,16 +1091,6 @@ describe('normalizeMethodsConfig', () => {
     expect(result).toEqual(expected)
   })
 
-  it('should throw error when platform method requested without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['platform'], defaults)
-
-    expect(throwing).toThrow(locales.errors.platformMethodRequiresUrl)
-  })
-
   it('should normalize feed method with defaults', () => {
     const value = {
       url: 'https://example.com',
@@ -1095,26 +1187,6 @@ describe('normalizeMethodsConfig', () => {
     expect(throwing).toThrow(locales.errors.headersMethodRequiresHeaders)
   })
 
-  it('should throw error when guess method requested without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['guess'], defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
-  })
-
-  it('should throw error when platform method in object format without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, { platform: true }, defaults)
-
-    expect(throwing).toThrow(locales.errors.platformMethodRequiresUrl)
-  })
-
   it('should throw error when html method in object format without content', () => {
     const value = {
       url: 'https://example.com',
@@ -1131,15 +1203,6 @@ describe('normalizeMethodsConfig', () => {
     const throwing = () => normalizeMethodsConfig(value, undefined, { headers: true }, defaults)
 
     expect(throwing).toThrow(locales.errors.headersMethodRequiresHeaders)
-  })
-
-  it('should throw error when guess method in object format without url', () => {
-    const value = {
-      url: '',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, { guess: true }, defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
   })
 
   it('should return complete headers config with all default values', () => {
@@ -1263,16 +1326,6 @@ describe('normalizeMethodsConfig', () => {
     }
 
     expect(normalizeMethodsConfig(value, undefined, ['html'], defaults)).toEqual(expected)
-  })
-
-  it('should handle undefined url as falsy', () => {
-    const value = {
-      content: '<html></html>',
-    }
-    // @ts-expect-error: This is for testing purposes.
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['guess'], defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
   })
 
   it.todo('should omit method entry when defaults lack that method', () => {

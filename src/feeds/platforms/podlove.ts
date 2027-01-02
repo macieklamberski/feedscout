@@ -12,9 +12,6 @@ import {
 
 export type PodlovePage = { kind: 'podcast'; feedUrls: Array<string> }
 
-const pluginPath = '/podlove-podcasting-plugin-for-wordpress/'
-const feedTitlePrefix = 'Podcast Feed: '
-
 // The plugin enqueues its frontend stylesheet on every page and prints an alternate link titled
 // "Podcast Feed: {podcast} ({feed})" for each discoverable feed. The owner sets every feed's slug.
 export const getPodlovePage = (
@@ -22,7 +19,7 @@ export const getPodlovePage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PodlovePage | undefined => {
-  if (!content?.includes(pluginPath)) {
+  if (!content?.includes('/podlove-podcasting-plugin-for-wordpress/')) {
     return
   }
 
@@ -31,7 +28,7 @@ export const getPodlovePage = (
       element.name === 'link' &&
       anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       readLinkAttribute(element, 'href', readLink) !== undefined &&
-      (element.attribs.title ?? '').startsWith(feedTitlePrefix)
+      (element.attribs.title ?? '').startsWith('Podcast Feed: ')
     )
   })
   const feedUrls: Array<string> = []

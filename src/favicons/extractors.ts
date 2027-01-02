@@ -13,9 +13,6 @@ const icoSignature = '\u0000\u0000\u0001\u0000'
 
 const jpegLabelRegex = /^\uFFFD{3,4}[\s\S]{2}(?:JFIF|Exif)/
 
-// Security: SVG favicons are accepted here but returned unvalidated. An SVG can
-// carry active content (e.g. <svg onload=...>), so consumers must treat returned
-// SVG favicon URLs as untrusted and never inline them without sanitization.
 const isImageContent = (content: string): boolean => {
   if (content.includes('<html')) {
     return false
@@ -36,8 +33,12 @@ const isImageContent = (content: string): boolean => {
 }
 
 export const defaultExtractFn: DiscoverExtractFn<FaviconResult> = (input) => {
-  // Require an actual image signal (content-type or sniffed body) on a 2xx
-  // response. A successful status alone never implies the body is an image.
+  // A server can answer a missing icon with an image type and no bytes. The header tells it apart
+  // from an image whose bytes the caller's fetch function left out.
+  if (input.headers?.get('content-length') === '0') {
+    return { url: input.url, isValid: false }
+  }
+
   const isImage = isImageContentType(input.headers) || isImageContent(input.content)
 
   return { url: input.url, isValid: isImage && isSuccessfulStatus(input.status) }

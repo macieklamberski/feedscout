@@ -73,20 +73,20 @@
   "dependencies": {
     "entities": "^9.0.0",
     "htmlparser2": "^12.0.0",
-    "http-link-header": "^2.0.0",
-    "urlatlas": "^1.11.0"
+    "urlatlas": "^1.13.0"
   },
   "peerDependencies": {
     "feedsmith": "^3.1.0"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
-    "@types/http-link-header": "^1.0.7",
+    "fast-check": "^5.0.1",
     "feedsmith": "^3.1.0",
     "kvalita": "^1.54.1",
     "ogier": "^1.8.2",
-    "trousse": "^5.2.1",
-    "tsdown": "0.23.11",
-    "vitepress": "^2.0.0-alpha.21"
+    "trousse": "^5.4.0",
+    "tsdown": "^0.23.11",
+    "vitepress": "^2.0.0-alpha.21",
+    "vitepress-plugin-llms": "^1.16.0"
   }
 }

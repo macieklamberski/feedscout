@@ -316,7 +316,7 @@ type DiscoverProgress<TValid = object> = {
 
 A candidate with several alternative URLs reports each URL it tries, and raises `tested` once: with its first valid URL, or with its last one when none is valid.
 
-Every tested URL is reported, including one that led to a URL an earlier result already returned. Such a repeat comes with a valid `result` but does not raise `found`, and it is left out of the returned results. To build a list of feeds as they are found, add one when `found` goes up.
+Every tested URL is reported, including one that led to a URL an earlier result already returned. Such a repeat comes with a valid `result` but does not raise `found`, and it is left out of the returned results. To build a list of feeds as they are found, add one when `found` goes up. With `stopOnFirstResult`, URLs tested at the same time can raise `found` above 1, and only one of them is returned. When redirects link three or more URLs, `found` can differ from the number of returned results, so take the final list from the returned value.
 
 ### DiscoverOnProgressFn
 
@@ -341,7 +341,7 @@ type DiscoverStep =
 - `fetchInput`: Fetching the input URL. Skipped when you pass the content in.
 - `resolveSiteUrl`: Fetching the site page of a feed, when `resolveSiteUrlFn` returns one.
 - `collect`: Gathering candidate URLs from every method. Platform handlers that fetch a page to build their URLs do it here.
-- `validate`: Testing the candidates of one method. Every method that ran gets one, including a method that found nothing to test, which reports a `total` of 0. A method skipped by `stopOnFirstMethod` or `stopOnFirstResult` gets none.
+- `validate`: Testing the candidates of one method. Every method that ran gets one, including a method that found nothing to test, which reports a `total` of 0. A method skipped by `stopOnFirstMethod`, `stopOnFirstResult` or the Guess method's `onlyIfNoneFound` gets none, and so does the Guess method when the input is an empty feed.
 
 ### DiscoverOnStepFn
 
@@ -375,7 +375,7 @@ type DiscoverErrorContext = {
 }
 ```
 
-- `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
+- `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws. An input object whose `url` is empty, is not an http(s) URL or is refused by `resolveUrlFn` is reported here too. Its content and headers are still read, but nothing is resolved against that `url` or guessed from it.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
 - `resolveUrlFn`: The URL repair or resolution function threw. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
@@ -410,6 +410,7 @@ type FetchFnResponse = {
   body: string | ReadableStream<Uint8Array> // A stream is read to text
   url: string // Final URL after redirects
   status: number
+  redirects?: ReadonlyArray<{ url: string; status: number }> // Every redirect followed, in order
 }
 ```
 
@@ -452,7 +453,7 @@ type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 
 ### MatchUrlFn
 
-Gives platform handlers the page URL they match. See [Platform Matching](/customization/url-resolution#platform-matching):
+Gives platform handlers the URL they match a page by. They build feeds from the page URL as given. See [Platform Matching](/customization/url-resolution#platform-matching):
 
 ```typescript
 type MatchUrlFn = (url: string) => string
@@ -554,6 +555,7 @@ type GuessMethodOptions = {
   maxAncestorDepth?: number
   content?: string
   sectionNames?: Array<string>
+  onlyIfNoneFound?: boolean
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
 }

@@ -15,8 +15,7 @@ describe('toHubResults', () => {
     const value = toHubResults(
       ['javascript:subscribe()', 'mailto:hub@example.com', 'https://hub.example.com/'],
       [],
-      'https://example.com/page',
-      resolveUrlFn,
+      { baseUrl: 'https://example.com/page', resolveUrlFn },
     )
     const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/page' }]
 
@@ -25,12 +24,10 @@ describe('toHubResults', () => {
 
   it('should drop a hub when resolveUrlFn returns undefined', () => {
     const resolveNothingFn: ResolveUrlFn = () => undefined
-    const value = toHubResults(
-      ['https://hub.example.com/'],
-      [],
-      'https://example.com/',
-      resolveNothingFn,
-    )
+    const value = toHubResults(['https://hub.example.com/'], [], {
+      baseUrl: 'https://example.com/',
+      resolveUrlFn: resolveNothingFn,
+    })
 
     expect(value).toHaveLength(0)
   })
@@ -43,19 +40,20 @@ describe('toHubResults', () => {
         errors.push(error)
       },
     })
-    const value = toHubResults(['/hub'], [], 'https://example.com/', reportingHooks.resolveUrl)
+    const value = toHubResults(['/hub'], [], {
+      baseUrl: 'https://example.com/',
+      resolveUrlFn: reportingHooks.resolveUrl,
+    })
 
     expect(value).toHaveLength(0)
     expect(errors).toHaveLength(1)
   })
 
   it('should keep an absolute hub and topic when resolving throws', () => {
-    const value = toHubResults(
-      ['https://hub.example.com/'],
-      ['https://example.com/feed.xml'],
-      'https://example.com/',
-      throwingHooks.resolveUrl,
-    )
+    const value = toHubResults(['https://hub.example.com/'], ['https://example.com/feed.xml'], {
+      baseUrl: 'https://example.com/',
+      resolveUrlFn: throwingHooks.resolveUrl,
+    })
     const expected: Array<HubResult> = [
       { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
     ]
@@ -67,8 +65,7 @@ describe('toHubResults', () => {
     const value = toHubResults(
       ['https://hub.example.com/'],
       ['mailto:author@example.com', 'https://example.com/feed.xml', 'https://example.com/atom.xml'],
-      'https://example.com/',
-      resolveUrlFn,
+      { baseUrl: 'https://example.com/', resolveUrlFn },
     )
     const expected: Array<HubResult> = [
       { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
@@ -78,12 +75,10 @@ describe('toHubResults', () => {
   })
 
   it('should return no hubs when the self URL resolves to nothing', () => {
-    const value = toHubResults(
-      ['https://hub.example.com/'],
-      ['/feed.xml'],
-      'https://example.com/',
-      throwingHooks.resolveUrl,
-    )
+    const value = toHubResults(['https://hub.example.com/'], ['/feed.xml'], {
+      baseUrl: 'https://example.com/',
+      resolveUrlFn: throwingHooks.resolveUrl,
+    })
 
     expect(value).toHaveLength(0)
   })

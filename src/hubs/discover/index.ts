@@ -1,12 +1,6 @@
-import {
-  createAcceptHeader,
-  feedMimeTypes,
-  genericFeedMimeTypes,
-  htmlMimeTypes,
-  isObject,
-} from 'trousse'
+import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput } from '../../common/discover/utils.js'
+import { getDedupeKey, normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -39,48 +33,51 @@ export const discoverHubs = async (
     return []
   }
 
-  const { url: pageUrl } = normalizedInput
-  const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
+  // A hub knows its topic without the `#` part of the input, and under the url to keep, since a
+  // temporary redirect can end on a signed url that changes each time.
+  const pageUrl = stripHash(normalizedInput.url)
+  const { keptUrl } = normalizedInput
+  const topicUrl = keptUrl ? stripHash(keptUrl) : pageUrl
   // A page url the hooks refuse still names the topic, but no link resolves against it.
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
-    return hooks.resolveUrl(url, isRefusedInput && baseUrl === pageUrl ? undefined : baseUrl)
+    return hooks.resolveUrl(url, !keptUrl && baseUrl === pageUrl ? undefined : baseUrl)
   }
 
+  const methodOptions = { baseUrl: pageUrl, topicUrl, resolveUrlFn }
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
-    const headerHubs = discoverHubsFromHeaders(
-      normalizedInput.headers,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const headerHubs = discoverHubsFromHeaders(normalizedInput.headers, methodOptions)
     results.push(...headerHubs)
   }
 
   if (methods.includes('feed') && normalizedInput.content) {
-    const feedHubs = discoverHubsFromFeed(
-      normalizedInput.content,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const feedHubs = discoverHubsFromFeed(normalizedInput.content, methodOptions)
     results.push(...feedHubs)
   }
 
   if (methods.includes('html') && normalizedInput.content) {
-    const htmlHubs = discoverHubsFromHtml(
-      normalizedInput.content,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, methodOptions)
     results.push(...htmlHubs)
+  }
+
+  // A self link writes the typed `https://example.com` as `https://example.com/`, and its spelling
+  // names the topic of a hub found without a self link too.
+  const selfResult = results.find(({ topic }) => {
+    return topic !== topicUrl && getDedupeKey(topic, hooks) === getDedupeKey(topicUrl, hooks)
+  })
+
+  for (const result of results) {
+    if (selfResult && result.topic === topicUrl) {
+      result.topic = selfResult.topic
+    }
   }
 
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
   return results.filter((result) => {
-    const { matchUrl } = hooks.unrepaired
-    const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
+    const key = `${getDedupeKey(result.hub, hooks)}\0${getDedupeKey(result.topic, hooks)}`
 
     if (seen.has(key)) {
       return false

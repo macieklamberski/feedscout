@@ -16,7 +16,13 @@ import {
 // The install root as the scheme, host and base a feed build takes.
 export type VbulletinRoot = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 
-export type VbulletinPage = { version: 4 | 5; root: VbulletinRoot; forumId?: string }
+export type VbulletinPage = {
+  version: 4 | 5
+  root: VbulletinRoot
+  forumId?: string
+  blogUserId?: string
+  isBlogs?: boolean
+}
 
 const coreScriptRegex = /\/clientscript\/vbulletin-core\.js/i
 const rollupScriptRegex = /(?:^|\/)js\/header-rollup(?:-\d+)?\.js/i
@@ -117,7 +123,7 @@ const getVbulletin4Root = (
     return coreScriptRoot
   }
 
-  // Every page URL reads as the script row, so the origin only satisfies the type.
+  // Every page URL reads as some row, so the origin only satisfies the type.
   const origin = { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
 
   return getRoot(parsedUrl) ?? origin
@@ -128,7 +134,7 @@ const getVbulletinPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): VbulletinPage | undefined => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through the url hooks in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
@@ -141,13 +147,16 @@ const getVbulletinPage = (
     return vbulletin5Page
   }
 
-  // Friendly URLs name the forum as `?{id}-{title}` or `?{id}`, and plain ones as `?f={id}`.
+  // Friendly URLs name the forum or the blog's member as `?{id}-{title}` or `?{id}`, and plain
+  // ones as `?f={id}` or `?u={id}`.
   const page = vbulletin.pages.readUrl(url, { isAnyHost: true })
 
   return {
     version: 4,
     root: getVbulletin4Root(parsedUrl, content, readLink),
     forumId: page?.key === 'forum' ? page.values.forumId : undefined,
+    blogUserId: page?.key === 'blog' ? page.values.userId : undefined,
+    isBlogs: page?.key === 'blogs',
   }
 }
 
@@ -174,6 +183,25 @@ export const vbulletinHandler: PlatformHandler = {
           rawValues: page.root.rawValues,
         }),
         feeds.getFeedEntry('site', page.root),
+      ]
+    }
+
+    // Only vBulletin 3 and 4 serve `blog_external.php`.
+    if (page.blogUserId) {
+      return [
+        vbulletinLegacyFeeds.getFeedEntry('blog', {
+          values: { ...page.root.values, userId: page.blogUserId },
+          rawValues: page.root.rawValues,
+        }),
+        vbulletinLegacyFeeds.getFeedEntry('blogs', page.root),
+        vbulletinLegacyFeeds.getFeedEntry('site', page.root),
+      ]
+    }
+
+    if (page.isBlogs) {
+      return [
+        vbulletinLegacyFeeds.getFeedEntry('blogs', page.root),
+        vbulletinLegacyFeeds.getFeedEntry('site', page.root),
       ]
     }
 

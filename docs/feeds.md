@@ -94,7 +94,7 @@ const response = await fetch('https://example.com')
 
 const feeds = await discoverFeeds(
   {
-    url: 'https://example.com',
+    url: response.url,
     content: await response.text(),
     headers: response.headers,
   },
@@ -118,7 +118,7 @@ const feeds = await discoverFeeds(url, {
 
 ### Stop on First Result
 
-Return immediately after finding a valid result (feed, blogroll):
+Stop once a valid result (feed, blogroll) is found. URLs already being tested finish first, and the valid one listed earliest is returned:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

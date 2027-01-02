@@ -1,4 +1,11 @@
-import type { MatchUrlFn, MaybePromise, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
+import type {
+  FetchFnRedirect,
+  MatchUrlFn,
+  MaybePromise,
+  Pattern,
+  RepairUrlFn,
+  ResolveUrlFn,
+} from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
@@ -68,6 +75,7 @@ export type FetchFnResponse = {
   body: string | ReadableStream<Uint8Array>
   url: string // Final URL after redirects
   status: number
+  redirects?: ReadonlyArray<FetchFnRedirect> // Every redirect followed, in order
 }
 
 export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
@@ -110,7 +118,6 @@ export type DiscoverErrorContext = {
 
 export type DiscoverOnErrorFn = (error: unknown, context: DiscoverErrorContext) => void
 
-// Base result type - TValid contains fields present when isValid = true.
 export type DiscoverResult<TValid = object> =
   | ({
       url: string
@@ -133,7 +140,6 @@ export type DiscoverRef = {
   url: string
 }
 
-// Positional: one entry per ref, undefined where nothing was found.
 export type DiscoverEnrichFn = (ref: DiscoverRef) => MaybePromise<Array<string> | undefined>
 
 export type EnricherContext = {
@@ -161,7 +167,6 @@ export type DiscoverExtractInput = {
   status?: number
 }
 
-// Extract function uses TValid generic.
 export type DiscoverExtractFn<TValid> = (
   input: DiscoverExtractInput,
 ) => MaybePromise<DiscoverResult<TValid>>
@@ -173,9 +178,14 @@ export type DiscoverInputObject = {
   status?: number
 }
 
+// A page the run fetched itself has the URL to keep for it, and an object input the URL the caller
+// typed. A result comes back under that one, and everything the page names resolves against `url`.
+export type FetchedPage = DiscoverInputObject & {
+  keptUrl?: string
+}
+
 export type DiscoverInput = string | DiscoverInputObject
 
-// User-facing config - partial options (users override only what they need).
 export type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMethod> =
   | Array<TMethods>
   | Pick<
@@ -189,7 +199,6 @@ export type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMeth
       TMethods
     >
 
-// Defaults for method options (without baseUrl which comes from input).
 export type DiscoverMethodsConfigDefaults = {
   platform?: Omit<PlatformMethodOptions, 'baseUrl'>
   feed?: FeedMethodOptions
@@ -198,7 +207,6 @@ export type DiscoverMethodsConfigDefaults = {
   guess?: Omit<GuessMethodOptions, 'baseUrl'>
 }
 
-// Internal methods config with full options and input data.
 export type DiscoverMethodsConfigInternal = {
   platform?: {
     content?: string
@@ -223,7 +231,6 @@ export type DiscoverMethodsConfigInternal = {
   }
 }
 
-// User-facing options - all fields optional for simple usage.
 export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> = {
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
@@ -242,16 +249,15 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
   includeInvalid?: boolean
 }
 
-// Internal options - required fetchFn, extractFn, resolveUrlFn.
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
-  answeredUrls?: Array<string> // The urls of the answers so far, shared with an enrichFn
   extractFn: DiscoverExtractFn<TValid>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
+  isEmptyInputFn?: (input: DiscoverInputObject) => boolean
   ignoredExtensions?: Array<string>
   acceptHeader: string
   stopOnFirstMethod?: boolean
