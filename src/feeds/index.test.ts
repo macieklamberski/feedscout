@@ -1010,6 +1010,26 @@ describe('discoverFeeds', () => {
       expect(result).toEqual(expected)
     })
 
+    it('should make no enricher request when enrichFn is not passed', async () => {
+      const requestedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetch: FetchFn = (url, options) => {
+        requestedUrls.push(url)
+
+        return mockFetch(url, options)
+      }
+      const result = await discoverFeeds(
+        { url: 'https://alice.simplecast.com/', content: '<html></html>' },
+        {
+          methods: ['platform'],
+          fetchFn: recordingFetch,
+        },
+      )
+
+      expect(result).toHaveLength(0)
+      expect(requestedUrls).toHaveLength(0)
+    })
+
     it('should resolve a page by its URL as given, not as a custom matchUrlFn gives it', async () => {
       const receivedUrls: Array<string> = []
       const handler: PlatformHandler = {
