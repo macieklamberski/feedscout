@@ -255,6 +255,26 @@ describe('discoverFavicons', () => {
     expect(requestedUrls).toEqual(['https://example.com/@user'])
   })
 
+  it('should not call the mastodon API when enrichFn of the platform method is false', async () => {
+    const requestedUrls: Array<string> = []
+    const mockFetch = createMockFetch({
+      'https://example.com/@user':
+        '<html><head><meta name="generator" content="Mastodon v4.2.0"></head></html>',
+    })
+    const recordingFetch: FetchFn = (url, options) => {
+      requestedUrls.push(url)
+
+      return mockFetch(url, options)
+    }
+
+    await discoverFavicons('https://example.com/@user', {
+      methods: { platform: { enrichFn: false } },
+      fetchFn: recordingFetch,
+    })
+
+    expect(requestedUrls).toEqual(['https://example.com/@user'])
+  })
+
   it('should discover favicon from bluesky platform handler', async () => {
     const avatarUrl = 'https://cdn.bsky.app/img/avatar/plain/did:plc:abc123/avatar.jpg'
     const mockFetch = createMockFetch({
@@ -983,6 +1003,35 @@ describe('discoverFavicons', () => {
         methods: { platform: { handlers: [handler] } },
         fetchFn: mockFetch,
         enrichFn,
+      },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://cdn.example.com/alice.png', isValid: true, method: 'platform' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should use enrichFn of the platform method over the one at the root', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => [{ platform: 'example', id: 'alice', url }],
+    }
+    const mockFetch = createMockFetch({
+      'https://cdn.example.com/alice.png': 'binary',
+      'https://cdn.example.com/default.png': 'binary',
+    })
+    const result = await discoverFavicons(
+      { url: 'https://example.com/@alice', content: '<html></html>' },
+      {
+        methods: {
+          platform: {
+            handlers: [handler],
+            enrichFn: () => ['https://cdn.example.com/alice.png'],
+          },
+        },
+        fetchFn: mockFetch,
+        enrichFn: () => ['https://cdn.example.com/default.png'],
       },
     )
     const expected: Array<DiscoverResult<FaviconResult>> = [

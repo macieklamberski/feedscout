@@ -469,14 +469,14 @@ type PlatformMethodOptions = {
   baseUrl: string
   requestedUrl?: string
   handlers: Array<PlatformHandler>
-  enrichFn?: DiscoverEnrichFn
+  enrichFn?: DiscoverEnrichFn | false
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
 }
 ```
 
-`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn), and `false` drops them without an extra request.
 
 ### FeedMethodOptions
 

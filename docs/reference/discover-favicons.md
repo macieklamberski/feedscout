@@ -45,7 +45,6 @@ All options are optional. When not provided, sensible defaults are used.
 |----------|------|---------|-------------|
 | `methods` | `DiscoverMethodsConfig` | `['platform', 'feed', 'html', 'headers', 'guess']` | Which methods to use |
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
-| `enrichFn` | [`DiscoverEnrichFn`](/reference/types#discoverenrichfn) \| `false` | built-in enrichers | Finds icons that take an extra request to reach. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `extractFn` | `DiscoverExtractFn` | image check | Custom extraction function |
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
 | `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution function |
