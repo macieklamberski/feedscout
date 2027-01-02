@@ -52,13 +52,6 @@ type ProcessConcurrentlyOptions = {
 }
 
 export const digitsRegex = /^\d+$/
-export const alphanumericOrHyphenRegex = /^[A-Za-z0-9-]+$/
-export const hexOrHyphenRegex = /^[0-9a-f-]+$/i
-export const wordRegex = /^\w+$/
-export const wordOrHyphenRegex = /^[\w-]+$/
-export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
-// A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
-export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
 export const defaultHooks = composeUrlHooks()
@@ -231,11 +224,6 @@ export const readLinkAttribute = (
   readLink: ReadLinkFn,
 ): ResolvedUrl | undefined => {
   return readLink(element?.attribs[name])
-}
-
-// An encoded slash belongs to its part, so the raw spelling splits before it decodes.
-export const decodeSegments = (value: string): Array<string> => {
-  return value.split('/').map((segment) => decodePercent(segment))
 }
 
 export const composeHint = (key: string, format?: DiscoverUriHint['format']): DiscoverUriHint => {
@@ -600,8 +588,6 @@ export const getCookieNames = (headers: Headers): Array<string> => {
   return Array.from(cookies.matchAll(cookieNameRegex), (match) => match[1])
 }
 
-// A script takes path info, as in `/app.php/help/faq`, and a rewritten page is an HTML file.
-const scriptSegmentRegex = /\/[^/]*\.(?:php(?:\/.*)?|html?)$/i
 export const trailingSlashRegex = /\/$/
 
 // A URL used as a marker names the site only on the page's own host and under a root that holds
@@ -623,10 +609,6 @@ export const isRootOfPage = (rootUrl: string, url: string): boolean => {
   const rootPath = parsedRootUrl.pathname.replace(trailingSlashRegex, '')
 
   return `${parsedUrl.pathname}/`.startsWith(`${rootPath}/`)
-}
-
-export const getScriptDirectory = (pathname: string): string => {
-  return pathname.replace(scriptSegmentRegex, '').replace(trailingSlashRegex, '')
 }
 
 export const hasAnyMeta = (content: string, markers: Array<[string, string]>): boolean => {
