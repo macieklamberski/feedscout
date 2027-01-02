@@ -117,19 +117,6 @@ type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMethod> =
 
 The `baseUrl` is omitted because it's set for you: the input URL, or the site URL when the input is a feed. The `requestedUrl` of the Platform method is set for you too. When the input is a URL string, it is that URL, which the fetch may have left through a redirect. When the input is a feed and its site page was fetched, it is the site URL the feed names instead. A value set this way takes precedence over a `requestedUrl` you pass in `methods.platform`, which applies only when neither case does.
 
-### DiscoverFeedsOptions
-
-Options for `discoverFeeds`. `enrichFn` is unset by default, so no enricher runs until you pass one. See [Enriching Platform Feeds](/feeds/platform#enriching-platform-feeds):
-
-```typescript
-type DiscoverFeedsOptions<TValid> = DiscoverOptions<
-  TValid,
-  'platform' | 'html' | 'headers' | 'guess'
-> & {
-  enrichFn?: DiscoverEnrichFn
-}
-```
-
 ### DiscoverHubsOptions
 
 Options for `discoverHubs`:

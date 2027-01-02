@@ -5,7 +5,7 @@ import {
   defaultIgnoredExtensions,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
-import type { DiscoverInput, DiscoverResult } from '../common/types.js'
+import type { DiscoverInput, DiscoverOptions, DiscoverResult } from '../common/types.js'
 import {
   defaultGuessOptions,
   defaultHeadersOptions,
@@ -13,22 +13,21 @@ import {
   defaultPlatformOptions,
 } from './defaults.js'
 import { createExtractFn, isEmptyFeed } from './extractors.js'
-import type { DiscoverFeedsOptions, FeedResult } from './types.js'
+import type { FeedResult } from './types.js'
 
 const acceptHeader = createAcceptHeader([...feedMimeTypes, ...genericFeedMimeTypes])
 
 export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   input: DiscoverInput,
-  options: DiscoverFeedsOptions<TValid> = {},
+  options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
-  const { enrichFn, ...discoverOptions } = options
   // The composed hooks report a throw to onError, which the extractor does not take.
   const { repairUrl, resolveUrl } = composeDiscoverHooks(options)
 
   return discover<TValid>(
     input,
     {
-      ...discoverOptions,
+      ...options,
       methods: options.methods ?? ['platform', 'html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
@@ -37,8 +36,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       acceptHeader,
     },
     {
-      // Enrichers call third-party APIs, so they run only when the consumer passes enrichFn.
-      platform: { ...defaultPlatformOptions, enrichFn },
+      platform: defaultPlatformOptions,
       html: defaultHtmlOptions,
       headers: defaultHeadersOptions,
       guess: defaultGuessOptions,

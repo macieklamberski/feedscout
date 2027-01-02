@@ -2470,7 +2470,7 @@ Discovers the updated pages and new pages feeds of an @wiki (atwiki.jp) wiki. Li
 
 ### Simplecast
 
-Discovers the RSS feed of a Simplecast show. The show page names no feed, so the feed URL comes from Simplecast's public API through an [enricher](#enriching-platform-feeds), which runs only when you pass `enrichFn`.
+Discovers the RSS feed of a Simplecast show. The show page names no feed, so the feed URL comes from Simplecast's public API through an [enricher](#enriching-platform-feeds), which runs only when you pass `enrichFn` to the Platform method.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -3598,15 +3598,20 @@ const feeds = await discoverFeeds(url, {
 
 On some platforms the feed URL is in neither the page URL nor the page content, and only the platform's API knows it. For those pages the handler returns a [`DiscoverRef`](/reference/types#discoverref) naming the platform and the show, and discovery hands each ref to `enrichFn`.
 
-Enrichers call third-party APIs, so feed discovery runs none by default and refs are dropped. To opt in, build the function with `createEnrichFeedFn`, which runs the built-in enrichers in `defaultFeedEnrichers`. It makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both:
+Enrichers call third-party APIs, so feed discovery runs none by default and refs are dropped. To opt in, build the function with `createEnrichFeedFn`, which runs the built-in enrichers in `defaultFeedEnrichers`, and pass it as `enrichFn` of the Platform method. List the other methods too, since a method that is not listed does not run and its feeds are missed. The function makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both:
 
 ```typescript
 import { discoverFeeds } from 'feedscout'
 import { createEnrichFeedFn } from 'feedscout/feeds'
 
 const feeds = await discoverFeeds('https://example.simplecast.com', {
+  methods: {
+    platform: { enrichFn: createEnrichFeedFn({ fetchFn: myCustomFetch }) },
+    html: true,
+    headers: true,
+    guess: true,
+  },
   fetchFn: myCustomFetch,
-  enrichFn: createEnrichFeedFn({ fetchFn: myCustomFetch }),
 })
 ```
 
@@ -3618,8 +3623,15 @@ To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnr
 
 ```typescript
 const feeds = await discoverFeeds(url, {
-  enrichFn: (ref) => {
-    return cache.get(`${ref.platform}:${ref.id}`)
+  methods: {
+    platform: {
+      enrichFn: (ref) => {
+        return cache.get(`${ref.platform}:${ref.id}`)
+      },
+    },
+    html: true,
+    headers: true,
+    guess: true,
   },
 })
 ```

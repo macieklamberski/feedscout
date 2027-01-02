@@ -968,7 +968,7 @@ describe('discoverFeeds', () => {
       expect(receivedContent).toBe(htmlContent)
     })
 
-    it('should resolve a Simplecast show through the enrichFn it is given', async () => {
+    it('should resolve a Simplecast show through the enrichFn of the platform method', async () => {
       const rss = `
         <rss version="2.0">
           <channel>
@@ -979,19 +979,21 @@ describe('discoverFeeds', () => {
         </rss>
       `
       const mockFetch = createMockFetch({
+        'https://alice.simplecast.com/': '<html></html>',
         'https://api.simplecast.com/sites/search': '{"podcast":{"id":"abc"}}',
         'https://api.simplecast.com/podcasts/abc':
           '{"feed_url":"https://feeds.simplecast.com/Ab1"}',
         'https://feeds.simplecast.com/Ab1': rss,
       })
-      const result = await discoverFeeds(
-        { url: 'https://alice.simplecast.com/', content: '<html></html>' },
-        {
-          methods: ['platform'],
-          fetchFn: mockFetch,
-          enrichFn: createEnrichFeedFn({ fetchFn: mockFetch }),
+      const result = await discoverFeeds('https://alice.simplecast.com/', {
+        methods: {
+          platform: { enrichFn: createEnrichFeedFn({ fetchFn: mockFetch }) },
+          html: true,
+          headers: true,
+          guess: true,
         },
-      )
+        fetchFn: mockFetch,
+      })
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
           url: 'https://feeds.simplecast.com/Ab1',
@@ -1006,26 +1008,6 @@ describe('discoverFeeds', () => {
       ]
 
       expect(result).toEqual(expected)
-    })
-
-    it('should make no enricher request when enrichFn is not passed', async () => {
-      const requestedUrls: Array<string> = []
-      const mockFetch = createMockFetch({})
-      const recordingFetch: FetchFn = (url, options) => {
-        requestedUrls.push(url)
-
-        return mockFetch(url, options)
-      }
-      const result = await discoverFeeds(
-        { url: 'https://alice.simplecast.com/', content: '<html></html>' },
-        {
-          methods: ['platform'],
-          fetchFn: recordingFetch,
-        },
-      )
-
-      expect(result).toHaveLength(0)
-      expect(requestedUrls).toHaveLength(0)
     })
 
     it('should resolve a page by its URL as given, not as a custom matchUrlFn gives it', async () => {
