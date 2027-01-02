@@ -104,11 +104,17 @@ The Platform method extracts avatars and icons directly from known platforms usi
 
 A platform handler reads only the page URL and the page content. On some platforms the icon takes an extra request to reach, such as a call to the platform's API. For those pages the handler returns a [`DiscoverRef`](/reference/types#discoverref) naming the platform and the account, and discovery hands each ref to `enrichFn`.
 
-By default, `enrichFn` runs the built-in enrichers in `defaultFaviconEnrichers`, making their requests through discovery's `fetchFn`. Set `enrichFn: false` to make no extra request, in which case refs are dropped:
+By default, `enrichFn` runs the built-in enrichers in `defaultFaviconEnrichers`, making their requests through discovery's `fetchFn`. Set `enrichFn: false` on the Platform method to make no extra request, in which case refs are dropped. List the other methods too, since a method that is not listed does not run:
 
 ```typescript
 const favicons = await discoverFavicons(url, {
-  enrichFn: false,
+  methods: {
+    platform: { enrichFn: false },
+    feed: true,
+    html: true,
+    headers: true,
+    guess: true,
+  },
 })
 ```
 
@@ -126,8 +132,16 @@ To pick the enrichers, build the function with `createEnrichFaviconFn` and the e
 import { createEnrichFaviconFn, mastodonEnricher } from 'feedscout/favicons'
 
 const favicons = await discoverFavicons(url, {
+  methods: {
+    platform: {
+      enrichFn: createEnrichFaviconFn({ enrichers: [mastodonEnricher], fetchFn: myCustomFetch }),
+    },
+    feed: true,
+    html: true,
+    headers: true,
+    guess: true,
+  },
   fetchFn: myCustomFetch,
-  enrichFn: createEnrichFaviconFn({ enrichers: [mastodonEnricher], fetchFn: myCustomFetch }),
 })
 ```
 
@@ -135,8 +149,16 @@ The addresses it returns are validated like any other platform candidate. You ca
 
 ```typescript
 const favicons = await discoverFavicons(url, {
-  enrichFn: (ref) => {
-    return cache.get(`${ref.platform}:${ref.id}`)
+  methods: {
+    platform: {
+      enrichFn: (ref) => {
+        return cache.get(`${ref.platform}:${ref.id}`)
+      },
+    },
+    feed: true,
+    html: true,
+    headers: true,
+    guess: true,
   },
 })
 ```

@@ -42,7 +42,7 @@ export type PlatformMethodOptions = {
   baseUrl: string
   requestedUrl?: string
   handlers: Array<PlatformHandler>
-  enrichFn?: DiscoverEnrichFn
+  enrichFn?: DiscoverEnrichFn | false // False drops the refs and makes no extra request
   matchUrlFn?: MatchUrlFn
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
