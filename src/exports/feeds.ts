@@ -1,3 +1,5 @@
 export * from '../feeds/defaults.js'
+export { createEnrichFeedFn } from '../feeds/enrich.js'
 export { createExtractFn, defaultExtractFn } from '../feeds/extractors.js'
+export { simplecastEnricher } from '../feeds/platforms/simplecast.js'
 export * from '../feeds/types.js'

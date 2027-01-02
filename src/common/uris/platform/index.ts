@@ -176,6 +176,11 @@ export const readPlatformUris = async (
           refs.push(item)
         }
 
+        // With no enrich function a ref is dropped, so the handlers after it are still tried.
+        if (!enrichFn && entries.length === 0) {
+          continue
+        }
+
         break
       } catch (error) {
         reportError(onError, error, { phase: 'platformHandler', url: page.url })
@@ -192,13 +197,13 @@ export const readPlatformUris = async (
     return entries
   }
 
-  // Each ref is enriched on its own, so one that fails leaves the icons of the others.
+  // Each ref is enriched on its own, so one that fails leaves the URIs of the others.
   for (const ref of refs) {
     try {
       const uris = await enrichFn(ref)
 
       for (const uri of uris ?? []) {
-        entries.push({ uri })
+        entries.push({ uri, hint: getFeedHint(handlers, hooks.unrepaired.matchUrl(uri)) })
       }
     } catch (error) {
       reportError(onError, error, { phase: 'enrichFn', url: refsUrl })

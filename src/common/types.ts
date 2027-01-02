@@ -142,6 +142,24 @@ export type DiscoverRef = {
 
 export type DiscoverEnrichFn = (ref: DiscoverRef) => MaybePromise<Array<string> | undefined>
 
+export type EnricherContext = {
+  fetchFn: FetchFn
+  resolveUrlFn?: ResolveUrlFn
+}
+
+// Returns undefined for a ref of another platform, so enrichers can be tried in turn.
+export type Enricher = (
+  ref: DiscoverRef,
+  context: EnricherContext,
+) => MaybePromise<Array<string> | undefined>
+
+export type CreateEnrichFnOptions = {
+  enrichers?: Array<Enricher>
+  fetchFn: FetchFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+}
+
 export type DiscoverExtractInput = {
   url: string
   content: string

@@ -905,6 +905,31 @@ describe('discoverUrisFromPlatform', () => {
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 
+  it('should label a URI from enrichFn with the hint of the handler that claims it', async () => {
+    const hint: DiscoverUriHint = {
+      key: 'example:podcast',
+      label: 'Podcast',
+    }
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ platform: 'example', id: 'alice', url: 'https://example.com/' }],
+      getFeedHint: (url) => {
+        if (url === 'https://feeds.example.com/alice') {
+          return hint
+        }
+      },
+    }
+    const enrichFn: DiscoverEnrichFn = () => ['https://feeds.example.com/alice']
+    const options = {
+      baseUrl: 'https://example.com',
+      handlers: [handler],
+      enrichFn,
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://feeds.example.com/alice', hint }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
   it('should call enrichFn once per ref', async () => {
     const receivedRefs: Array<DiscoverRef> = []
     const handler: PlatformHandler = {
@@ -947,6 +972,24 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [handler],
     }
     const expected = [{ uri: 'https://example.com/avatar.png' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should try the next handler when enrichFn is not provided and the first returns only a ref', async () => {
+    const refHandler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ platform: 'example', id: 'blog', url: 'https://blog.example.com/' }],
+    }
+    const uriHandler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ uri: 'https://blog.example.com/feed.xml' }],
+    }
+    const options = {
+      baseUrl: 'https://blog.example.com/',
+      handlers: [refHandler, uriHandler],
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://blog.example.com/feed.xml' }]
 
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })

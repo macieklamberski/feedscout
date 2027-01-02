@@ -2468,6 +2468,18 @@ Discovers the updated pages and new pages feeds of an @wiki (atwiki.jp) wiki. Li
 |-------------|-----------------|
 | `w.atwiki.jp/{wiki}/…` | Updated pages (RDF + Atom) · new pages (RDF) |
 
+### Simplecast
+
+Discovers the RSS feed of a Simplecast show. The show page names no feed, so the feed URL comes from Simplecast's public API through an [enricher](#enriching-platform-feeds), which runs only when you pass `enrichFn` to the Platform method.
+
+| URL Pattern | Feeds Generated |
+|-------------|-----------------|
+| `{show}.simplecast.com` | Podcast (RSS)* |
+| `{show}.simplecast.com/episodes/{slug}` | Podcast (RSS)* |
+| `{show}.simplecast.fm/…` | Podcast (RSS)* |
+
+\* *Requires `enrichFn`. Without it, the handler still matches the page and returns no feed.*
+
 ### Teletype.in
 
 Discovers RSS and Atom feeds for Teletype.in blogs.
@@ -3582,6 +3594,48 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+### Enriching Platform Feeds
+
+On some platforms the feed URL is in neither the page URL nor the page content, and only the platform's API knows it. For those pages the handler returns a [`DiscoverRef`](/reference/types#discoverref) naming the platform and the show, and discovery hands each ref to `enrichFn`.
+
+Enrichers call third-party APIs, so feed discovery runs none by default and refs are dropped. To opt in, build the function with `createEnrichFeedFn`, which runs the built-in enrichers in `defaultFeedEnrichers`, and pass it as `enrichFn` of the Platform method. List the other methods too, since a method that is not listed does not run and its feeds are missed. The function makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both:
+
+```typescript
+import { discoverFeeds } from 'feedscout'
+import { createEnrichFeedFn } from 'feedscout/feeds'
+
+const feeds = await discoverFeeds('https://example.simplecast.com', {
+  methods: {
+    platform: { enrichFn: createEnrichFeedFn({ fetchFn: myCustomFetch }) },
+    html: true,
+    headers: true,
+    guess: true,
+  },
+  fetchFn: myCustomFetch,
+})
+```
+
+| Enricher | Requests per page |
+|----------|-------------------|
+| `simplecastEnricher` | Two to `api.simplecast.com`: the site search, which finds the show from its main page URL, then the show itself, which names its feed |
+
+To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnrichFeedFn({ enrichers: [simplecastEnricher], fetchFn })`. It also takes `repairUrlFn` and `resolveUrlFn`, which run on the enrichers' requests and the addresses they read. The addresses they return are validated like any other platform candidate, and one a handler claims as its feed carries that handler's hint. You can pass your own function too, for example one that answers from a cache:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    platform: {
+      enrichFn: (ref) => {
+        return cache.get(`${ref.platform}:${ref.id}`)
+      },
+    },
+    html: true,
+    headers: true,
+    guess: true,
+  },
+})
+```
+
 ## Default Values
 
 Import the default Platform options:
@@ -3807,6 +3861,7 @@ import {
   shinobiHandler,
   shopifyHandler,
   shopserveHandler,
+  simplecastHandler,
   skycmsHandler,
   smeBlogHandler,
   smfHandler,
@@ -3970,7 +4025,7 @@ type PlatformHandler = {
 | Member | Description |
 |--------|-------------|
 | `match(url, context?)` | Returns `true` if this handler should process the URL |
-| `resolve(url, context?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
+| `resolve(url, context?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. It can also return a [`DiscoverRef`](/reference/types#discoverref) for a URI that takes an extra request. See [Enriching Platform Feeds](#enriching-platform-feeds) and [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `getFeedHint(url)` | Returns the [hint](/reference/types#discoverurihint) of the feed the URL is, when it is one of the feeds the handler builds. The Platform method returns such a URL as given with that hint, and the [Guess method](/feeds/guess) drops a guessed one |
 
 The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn`, `readLink` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
