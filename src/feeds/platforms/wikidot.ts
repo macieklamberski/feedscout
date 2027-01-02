@@ -1,7 +1,7 @@
 import { wikidot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: forum-posts, forum-threads, site-changes.

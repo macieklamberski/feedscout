@@ -2,7 +2,7 @@ import { isNonEmptyString, parseJson } from 'trousse'
 import { ameblo } from 'urlatlas'
 import { ameblo as amebloIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils/links.js'
 
 const initDataPrefix = 'window.INIT_DATA='
 

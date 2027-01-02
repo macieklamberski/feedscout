@@ -1,7 +1,7 @@
 import { hatenaAntenna } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement } from '../../common/utils.js'
+import { findDescendant, findElement } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

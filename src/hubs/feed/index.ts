@@ -1,7 +1,7 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString, isRelation } from 'trousse'
-import { getFeedLinks, resolveFeedBaseUrl } from '../../common/discover/utils.js'
+import { getFeedLinks, resolveFeedBaseUrl } from '../../common/utils/feeds.js'
 import type { HubResult } from '../discover/types.js'
 import { type HubMethodOptions, toHubResults } from '../utils.js'
 

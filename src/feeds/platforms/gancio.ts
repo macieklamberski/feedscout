@@ -2,14 +2,9 @@ import { anyWordMatchesAnyOf, getOrigin } from 'trousse'
 import { gancio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  findScriptUrl,
-  getReadLink,
-  hasRowText,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasRowText } from '../../common/utils/markers.js'
+import { findElement, findScriptUrl, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

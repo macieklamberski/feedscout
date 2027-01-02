@@ -5,13 +5,9 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readBaseUrl,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn, readBaseUrl } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findElement } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.

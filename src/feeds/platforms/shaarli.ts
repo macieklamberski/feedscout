@@ -1,7 +1,8 @@
 import { shaarli } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasElementWithId, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { findElement, hasElementWithId } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

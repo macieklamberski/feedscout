@@ -2,14 +2,9 @@ import { anyWordMatchesAnyOf, getPathSegments, includesAnyOf, isPresent } from '
 import { ning } from 'urlatlas'
 import { withHintLabel, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  type Element,
-  findElements,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { type Element, findElements, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: topic.

@@ -1,6 +1,6 @@
 import { parseOpml } from 'feedsmith'
 import type { DiscoverExtractFn } from '../common/types.js'
-import { isSuccessfulStatus } from '../common/utils.js'
+import { isSuccessfulStatus } from '../common/utils/fetch.js'
 import type { BlogrollResult } from './types.js'
 
 export const defaultExtractFn: DiscoverExtractFn<BlogrollResult> = ({ content, url, status }) => {

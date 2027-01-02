@@ -9,14 +9,9 @@ import {
 import { civicplus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  findScriptUrl,
-  getCookieNames,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { findElement, findScriptUrl } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: agenda-center, alert-center, blog, calendar, jobs, media-center, news-flash, pages, photo-gallery, real-estate.

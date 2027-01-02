@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { getOmekaPage, isOmekaHtml, type OmekaPage, omekaHandler } from './omeka.js'
 
 const pageUrl = 'https://example.com/'

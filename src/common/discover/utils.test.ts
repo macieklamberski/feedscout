@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { parseFeed } from 'feedsmith'
 import { type MaybePromise, parseUrl, resolveUrl } from 'trousse'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
@@ -14,14 +13,253 @@ import type {
 } from '../types.js'
 import { composeDiscoverHooks, defaultFetchFn, defaultResolveSiteUrlFn } from './defaults.js'
 import {
-  attempt,
-  getFeedSiteUrl,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
   omitReadPages,
-  reportError,
+  processConcurrently,
+  toPositiveInteger,
 } from './utils.js'
+
+describe('processConcurrently', () => {
+  it('should process all items with concurrency limit', async () => {
+    const items = [1, 2, 3, 4, 5]
+    const processed: Array<number> = []
+    const processFn = async (item: number) => {
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10)
+      })
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 2 })
+    const processedSorted = processed.sort((a, b) => a - b)
+    const expected = [1, 2, 3, 4, 5]
+
+    expect(processedSorted).toEqual(expected)
+  })
+
+  it('should respect concurrency limit', async () => {
+    const items = [1, 2, 3, 4, 5]
+    let maxConcurrent = 0
+    let currentConcurrent = 0
+    const processFn = async () => {
+      currentConcurrent++
+      maxConcurrent = Math.max(maxConcurrent, currentConcurrent)
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 50)
+      })
+      currentConcurrent--
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 3 })
+
+    expect(maxConcurrent).toBe(3)
+  })
+
+  it('should stop early when shouldStop returns true', async () => {
+    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    const processed: Array<number> = []
+    const processFn = async (item: number) => {
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10)
+      })
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, {
+      concurrency: 2,
+      shouldStop: () => processed.length >= 5,
+    })
+
+    expect(processed.length).toBeLessThanOrEqual(7)
+  })
+
+  it('should handle errors in processFn', async () => {
+    const items = [1, 2, 3, 4, 5]
+    const processed: Array<number> = []
+    // biome-ignore lint/suspicious/useAwait: Must return Promise for processConcurrently.
+    const processFn = async (item: number) => {
+      if (item === 3) {
+        throw new Error('Test error')
+      }
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 2 })
+    const processedSorted = processed.sort((a, b) => a - b)
+    const expected = [1, 2, 4, 5]
+
+    expect(processedSorted).toEqual(expected)
+  })
+
+  it('should handle empty array', async () => {
+    const items: Array<number> = []
+    const processed: Array<number> = []
+    // biome-ignore lint/suspicious/useAwait: Must return Promise for processConcurrently.
+    const processFn = async (item: number) => {
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 2 })
+
+    expect(processed).toHaveLength(0)
+  })
+
+  it('should process single item', async () => {
+    const items = [1]
+    const processed: Array<number> = []
+    // biome-ignore lint/suspicious/useAwait: Must return Promise for processConcurrently.
+    const processFn = async (item: number) => {
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 2 })
+
+    expect(processed).toEqual([1])
+  })
+
+  it('should handle concurrency of 1', async () => {
+    const items = [1, 2, 3]
+    const processed: Array<number> = []
+    let maxConcurrent = 0
+    let currentConcurrent = 0
+    const processFn = async (item: number) => {
+      currentConcurrent++
+      maxConcurrent = Math.max(maxConcurrent, currentConcurrent)
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10)
+      })
+      processed.push(item)
+      currentConcurrent--
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 1 })
+
+    expect(maxConcurrent).toBe(1)
+    expect(processed).toEqual([1, 2, 3])
+  })
+
+  it('should handle concurrency greater than items length', async () => {
+    const items = [1, 2, 3]
+    const processed: Array<number> = []
+    const processFn = async (item: number) => {
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10)
+      })
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 10 })
+    const processedSorted = processed.sort((a, b) => a - b)
+    const expected = [1, 2, 3]
+
+    expect(processedSorted).toEqual(expected)
+  })
+
+  it('should process items in parallel when concurrency allows', async () => {
+    const items = [1, 2, 3]
+    let startedCount = 0
+    let releaseBarrier = () => {}
+    const barrier = new Promise<void>((resolve) => {
+      releaseBarrier = resolve
+    })
+    // Each item blocks on a barrier that opens only once all three have started, so the
+    // run completes only when all items execute in parallel.
+    const processFn = async () => {
+      startedCount++
+
+      if (startedCount === items.length) {
+        releaseBarrier()
+      }
+
+      await barrier
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 3 })
+
+    expect(startedCount).toBe(3)
+  })
+
+  it('should maintain side effects order independence', async () => {
+    const items = [1, 2, 3, 4, 5]
+    const results: Array<number> = []
+    const processFn = async (item: number) => {
+      await new Promise((resolve) => {
+        return setTimeout(resolve, Math.random() * 50)
+      })
+      results.push(item * 2)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 3 })
+    const resultsSorted = results.sort((a, b) => a - b)
+    const expected = [2, 4, 6, 8, 10]
+
+    expect(resultsSorted).toEqual(expected)
+  })
+
+  it('should not call shouldStop after completion', async () => {
+    const items = [1, 2, 3]
+    let shouldStopCallCount = 0
+    const processFn = async () => {
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10)
+      })
+    }
+
+    await processConcurrently(items, processFn, {
+      concurrency: 2,
+      shouldStop: () => {
+        shouldStopCallCount++
+        return false
+      },
+    })
+
+    expect(shouldStopCallCount).toBeGreaterThan(0)
+  })
+
+  it('should not process items when concurrency is 0', async () => {
+    const items = [1, 2, 3]
+    const processed: Array<number> = []
+    // biome-ignore lint/suspicious/useAwait: Must return Promise for processConcurrently.
+    const processFn = async (item: number) => {
+      processed.push(item)
+    }
+
+    await processConcurrently(items, processFn, { concurrency: 0 })
+
+    expect(processed).toHaveLength(0)
+  })
+
+  it.todo('should not process items when concurrency is negative', () => {
+    // Call processConcurrently with { concurrency: -1 } and a few items.
+    // Expected: returns immediately without processing any item, same as concurrency 0.
+  })
+})
+
+describe('toPositiveInteger', () => {
+  it('should return the value when it is a positive integer', () => {
+    expect(toPositiveInteger(5, 3)).toBe(5)
+    expect(toPositiveInteger(1, 3)).toBe(1)
+  })
+
+  it('should fall back for undefined', () => {
+    expect(toPositiveInteger(undefined, 3)).toBe(3)
+  })
+
+  it('should fall back for NaN', () => {
+    expect(toPositiveInteger(Number.NaN, 3)).toBe(3)
+  })
+
+  it('should fall back for values below 1', () => {
+    expect(toPositiveInteger(0, 3)).toBe(3)
+    expect(toPositiveInteger(-1, 3)).toBe(3)
+  })
+
+  it('should fall back for non-integer values', () => {
+    expect(toPositiveInteger(2.5, 3)).toBe(3)
+  })
+})
 
 describe('defaultFetchFn', () => {
   type MockResponse = Pick<Response, 'headers' | 'text' | 'url' | 'status'>
@@ -1444,122 +1682,6 @@ describe('normalizeMethodsConfig', () => {
   })
 })
 
-describe('getFeedSiteUrl', () => {
-  it('should return site URL from RSS feed with channel link', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rss version="2.0"><channel><link>https://example.com</link></channel></rss>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return site URL from RSS feed with atom:link alternate', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><atom:link rel="alternate" href="https://example.com"/></channel></rss>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return site URL from RSS feed with atom:link without rel', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><atom:link href="https://example.com"/></channel></rss>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should prefer atom:link alternate over channel link in RSS', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><link>https://fallback.example.com</link><atom:link rel="alternate" href="https://preferred.example.com"/></channel></rss>',
-    )
-    const expected = 'https://preferred.example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return site URL from Atom feed with link without rel', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link href="https://example.com"/></feed>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return site URL from Atom feed with alternate link in another case', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link rel="Alternate" href="https://example.com"/></feed>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return site URL from Atom feed with alternate link', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link rel="alternate" href="https://example.com"/></feed>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return undefined from Atom feed without alternate link', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link rel="self" href="https://example.com/feed.xml"/></feed>',
-    )
-
-    expect(getFeedSiteUrl(value)).toBeUndefined()
-  })
-
-  it('should return site URL from JSON Feed with home_page_url', () => {
-    const value = parseFeed(
-      JSON.stringify({
-        version: 'https://jsonfeed.org/version/1.1',
-        title: 'Example',
-        home_page_url: 'https://example.com',
-        items: [],
-      }),
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-
-  it('should return undefined from JSON Feed without home_page_url', () => {
-    const value = parseFeed(
-      JSON.stringify({
-        version: 'https://jsonfeed.org/version/1.1',
-        title: 'Example',
-        items: [],
-      }),
-    )
-
-    expect(getFeedSiteUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined from RSS feed without link', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rss version="2.0"><channel><title>Example</title></channel></rss>',
-    )
-
-    expect(getFeedSiteUrl(value)).toBeUndefined()
-  })
-
-  it('should return site URL from RDF feed with channel link', () => {
-    const value = parseFeed(
-      '<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/"><channel><title>Example</title><link>https://example.com</link></channel></rdf:RDF>',
-    )
-    const expected = 'https://example.com'
-
-    expect(getFeedSiteUrl(value)).toBe(expected)
-  })
-})
-
 describe('composeDiscoverHooks', () => {
   const resolveUrlFn: ResolveUrlFn = composeDiscoverHooks({}).resolveUrl
 
@@ -2536,161 +2658,6 @@ describe('defaultResolveSiteUrlFn', () => {
 
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn, throwingMatchUrlFn)).toBe(expected)
     })
-  })
-})
-
-describe('reportError', () => {
-  it('should pass the error and the context to onError', () => {
-    const calls: Array<{ error: unknown; context: DiscoverErrorContext }> = []
-    const error = new Error('Resolver failed')
-
-    reportError((error, context) => calls.push({ error, context }), error, {
-      phase: 'resolveUrlFn',
-      url: '/feed.xml',
-    })
-    const expected: Array<{ error: unknown; context: DiscoverErrorContext }> = [
-      { error, context: { phase: 'resolveUrlFn', url: '/feed.xml' } },
-    ]
-
-    expect(calls).toEqual(expected)
-  })
-
-  it('should swallow an error thrown from onError', () => {
-    const throwing = () => {
-      reportError(
-        () => {
-          throw new Error('Broken callback')
-        },
-        new Error('Resolver failed'),
-        { phase: 'resolveUrlFn' },
-      )
-    }
-
-    expect(throwing).not.toThrow()
-  })
-
-  it('should do nothing when onError is undefined', () => {
-    const throwing = () =>
-      reportError(undefined, new Error('Resolver failed'), { phase: 'extractFn' })
-
-    expect(throwing).not.toThrow()
-  })
-
-  it('should swallow a rejection from an async onError', async () => {
-    const rejections: Array<unknown> = []
-    const onUnhandledRejection = (reason: unknown) => {
-      rejections.push(reason)
-    }
-
-    process.on('unhandledRejection', onUnhandledRejection)
-    reportError(() => Promise.reject(new Error('Broken callback')), new Error('Resolver failed'), {
-      phase: 'resolveUrlFn',
-    })
-    await new Promise((resolve) => setTimeout(resolve))
-    process.off('unhandledRejection', onUnhandledRejection)
-
-    expect(rejections).toHaveLength(0)
-  })
-})
-
-describe('attempt', () => {
-  it('should return the callback result', () => {
-    const value = attempt(
-      () => 'https://example.com/feed.xml',
-      '/feed.xml',
-      'resolveUrlFn',
-      undefined,
-    )
-    const expected = 'https://example.com/feed.xml'
-
-    expect(value).toBe(expected)
-  })
-
-  it('should return the fallback when the callback returns undefined', () => {
-    const value = attempt(() => undefined, '/feed.xml', 'resolveUrlFn', undefined)
-    const expected = '/feed.xml'
-
-    expect(value).toBe(expected)
-  })
-
-  it('should return the fallback and report it as the URL when the callback throws', () => {
-    const calls: Array<{ error: unknown; context: DiscoverErrorContext }> = []
-    const error = new Error('Callback failed')
-    const value = attempt(
-      () => {
-        throw error
-      },
-      'http://[malformed',
-      'resolveUrlFn',
-      (error, context) => calls.push({ error, context }),
-    )
-    const expectedCalls: Array<{ error: unknown; context: DiscoverErrorContext }> = [
-      { error, context: { phase: 'resolveUrlFn', url: 'http://[malformed' } },
-    ]
-
-    expect(value).toBe('http://[malformed')
-    expect(calls).toEqual(expectedCalls)
-  })
-
-  it('should report the given URL when the fallback is not a string', () => {
-    const contexts: Array<DiscoverErrorContext> = []
-    const value = attempt(
-      () => {
-        throw new Error('Callback failed')
-      },
-      undefined,
-      'resolveSiteUrlFn',
-      (_error, context) => contexts.push(context),
-      'https://example.com/feed.xml',
-    )
-    const expectedContexts: Array<DiscoverErrorContext> = [
-      { phase: 'resolveSiteUrlFn', url: 'https://example.com/feed.xml' },
-    ]
-
-    expect(value).toBeUndefined()
-    expect(contexts).toEqual(expectedContexts)
-  })
-
-  it('should report a rejected promise from an async callback', async () => {
-    const contexts: Array<DiscoverErrorContext> = []
-
-    attempt(
-      () => Promise.reject(new Error('Async callback failed')),
-      undefined,
-      'onProgress',
-      (_error, context) => contexts.push(context),
-      'https://example.com/feed.xml',
-    )
-    await Promise.resolve()
-    const expectedContexts: Array<DiscoverErrorContext> = [
-      { phase: 'onProgress', url: 'https://example.com/feed.xml' },
-    ]
-
-    expect(contexts).toEqual(expectedContexts)
-  })
-
-  it('should return the fallback and report a thenable that rejects', async () => {
-    const contexts: Array<DiscoverErrorContext> = []
-    const thenable: PromiseLike<string> = {
-      // biome-ignore lint/suspicious/noThenProperty: A thenable is the input under test.
-      then: (_onFulfilled, onRejected) => {
-        // biome-ignore lint/plugin/noThen: The thenable under test hands its rejection to onRejected.
-        return Promise.reject(new Error('Thenable failed')).then(undefined, onRejected)
-      },
-    }
-    const value = attempt(
-      () => thenable,
-      '/feed.xml',
-      'resolveUrlFn',
-      (_error, context) => contexts.push(context),
-    )
-    await new Promise((resolve) => setTimeout(resolve))
-    const expectedContexts: Array<DiscoverErrorContext> = [
-      { phase: 'resolveUrlFn', url: '/feed.xml' },
-    ]
-
-    expect(value).toBe('/feed.xml')
-    expect(contexts).toEqual(expectedContexts)
   })
 })
 

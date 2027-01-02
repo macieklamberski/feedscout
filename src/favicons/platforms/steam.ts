@@ -2,16 +2,10 @@ import { isAnyOf } from 'trousse'
 import { steam } from 'urlatlas'
 import { steam as steamIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getMetaLink,
-  getReadLink,
-  hasClass,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElement, hasClass, readLinkAttribute } from '../../common/utils/pages.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'steam'
 

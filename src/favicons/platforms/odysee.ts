@@ -1,8 +1,9 @@
 import { isNonEmptyString } from 'trousse'
 import { odysee } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { parseResponseJson } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'odysee'
 

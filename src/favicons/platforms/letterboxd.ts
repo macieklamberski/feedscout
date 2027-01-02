@@ -2,16 +2,15 @@ import { isLooseMatch } from 'trousse'
 import { letterboxd } from 'urlatlas'
 import { gravatar as gravatarIcons, letterboxd as letterboxdIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getResponseText } from '../../common/utils/fetch.js'
+import { getReadLink, getResponseReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 import {
   findDescendant,
   findElement,
-  getReadLink,
   hasClass,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
 

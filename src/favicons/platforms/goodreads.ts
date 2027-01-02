@@ -1,16 +1,15 @@
 import { goodreads } from 'urlatlas'
 import { goodreads as goodreadsIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getResponseText } from '../../common/utils/fetch.js'
 import {
-  findElement,
   getMetaLink,
   getReadLink,
-  hasClass,
+  getResponseReadLink,
   type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/links.js'
+import { findElement, hasClass, readLinkAttribute } from '../../common/utils/pages.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'goodreads'
 

@@ -1,7 +1,7 @@
 import { bitchute } from 'urlatlas'
 import { bitchute as bitchuteIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils/links.js'
 
 export const bitchuteHandler: PlatformHandler = {
   match: (url) => {

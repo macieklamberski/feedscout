@@ -1,9 +1,8 @@
 import { hatenaBookmark } from 'urlatlas'
 import { hatenaBookmark as hatenaBookmarkIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { isSuccessfulStatus } from '../../common/utils.js'
+import { createStatusError, isSuccessfulStatus } from '../../common/utils/fetch.js'
 import type { FaviconEnricher } from '../types.js'
-import { createStatusError } from '../utils.js'
 
 const platform = 'hatenaBookmark'
 

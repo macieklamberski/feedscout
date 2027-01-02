@@ -1,7 +1,7 @@
 import { redcircle } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 
 // Discoverability: Discoverable without handler.
 

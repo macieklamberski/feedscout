@@ -2,9 +2,9 @@ import { isNonEmptyString, parseJson } from 'trousse'
 import { note } from 'urlatlas'
 import { note as noteIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink } from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getReadLink, getResponseReadLink } from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'note'
 

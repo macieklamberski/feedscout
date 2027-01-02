@@ -1,6 +1,6 @@
 import { parseUrl } from 'trousse'
 import type { DiscoverUriEntry, DiscoverUriHint, UriEntry } from '../../types.js'
-import { composeHint } from '../../utils.js'
+import { composeHint } from '../../utils/feeds.js'
 
 // A value left undefined is no value, so the row it would fill is skipped. A list fills a row's
 // exploded placeholder, such as `{/base*}`, and a map fills an exploded query, such as `{?query*}`.

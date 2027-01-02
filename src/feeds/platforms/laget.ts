@@ -3,7 +3,9 @@ import { laget } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: news.

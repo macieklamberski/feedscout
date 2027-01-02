@@ -6,7 +6,7 @@ import {
   defaultReadLink,
   findTextUrlValue,
   type ReadLinkFn,
-} from '../../common/utils.js'
+} from '../../common/utils/links.js'
 
 // Discoverability: Discoverable without handler.
 

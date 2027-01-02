@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { isPleromaHtml, type PleromaUrl, parsePleromaUrl, pleromaHandler } from './pleroma.js'
 
 const pageUrl = 'https://example.com/'

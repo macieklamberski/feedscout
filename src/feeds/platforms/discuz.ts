@@ -1,7 +1,8 @@
 import { discuz, discuzLegacy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { getMetaContent, hasMetaContent } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog, board, site.

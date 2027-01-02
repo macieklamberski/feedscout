@@ -2,7 +2,8 @@ import { isNonEmptyString, isPlainObject } from 'trousse'
 import { togetter } from 'urlatlas'
 import { x as xIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd, getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getJsonLd } from '../../common/utils/pages.js'
 
 // The ProfilePage avatar is the user's X avatar at 48 by 48 pixels.
 const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefined => {

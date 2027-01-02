@@ -22,15 +22,10 @@ import {
 import { defaultPlatforms, type Platform } from 'urlatlas'
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
-import {
-  attempt,
-  getFeedSiteUrl,
-  htmlAcceptHeader,
-  reportError,
-  resolveFeedBaseUrl,
-  samePageOptions,
-  stripHash,
-} from './utils.js'
+import { attempt, reportError } from '../utils/errors.js'
+import { getFeedSiteUrl, resolveFeedBaseUrl } from '../utils/feeds.js'
+import { htmlAcceptHeader } from '../utils/fetch.js'
+import { samePageOptions, stripHash } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
 // `pscrb.fm/rss/p/…/episode.mp3`, so a page link or a platform handler can offer a media file.

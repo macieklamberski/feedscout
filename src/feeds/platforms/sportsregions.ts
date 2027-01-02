@@ -1,7 +1,7 @@
 import { sportsregions } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
 
 // Discoverability: Discoverable without handler.
 

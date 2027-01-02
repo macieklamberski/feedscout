@@ -1,6 +1,6 @@
 import { soundcloud as soundcloudIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils/links.js'
 import { soundcloudHandler as soundcloudFeedHandler } from '../../feeds/platforms/soundcloud.js'
 
 export const soundcloudHandler: PlatformHandler = {

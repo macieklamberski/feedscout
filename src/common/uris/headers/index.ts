@@ -1,5 +1,5 @@
 import { parseLinkHeader } from 'trousse'
-import { matchesAnyOfLinkSelectors } from '../../utils.js'
+import { matchesAnyOfLinkSelectors } from '../utils.js'
 import type { HeadersMethodOptions } from './types.js'
 
 export const discoverUrisFromHeaders = (

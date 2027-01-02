@@ -2,7 +2,7 @@ import { execOn } from 'trousse'
 import { ivoox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.

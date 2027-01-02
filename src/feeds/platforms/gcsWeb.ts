@@ -2,16 +2,9 @@ import { isHostOrSubdomainOf, parseResolvedUrl, type ResolvedUrl } from 'trousse
 import { gcsWeb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  type Element,
-  findElement,
-  getReadLink,
-  hasRowText,
-  isRootOfPage,
-  type ReadLinkFn,
-  readLinkAttribute,
-  readPageUrl,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn, readPageUrl } from '../../common/utils/links.js'
+import { hasRowText, isRootOfPage } from '../../common/utils/markers.js'
+import { type Element, findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: events, news-releases, sec-filings.

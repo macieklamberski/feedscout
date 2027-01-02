@@ -1,5 +1,6 @@
 import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
+import { trailingSlashRegex } from '../../common/constants.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -7,16 +8,13 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  type Element,
-  findElement,
   getReadLink,
   hasEmptyBaseHref,
-  hasMarker,
   type ReadLinkFn,
   readBaseUrl,
-  readLinkAttribute,
-  trailingSlashRegex,
-} from '../../common/utils.js'
+} from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { type Element, findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

@@ -1,13 +1,14 @@
 import { parseFeed } from 'feedsmith'
 import { composeUrlHooks } from 'trousse'
-import { attempt, getFeedSiteUrl, resolveFeedBaseUrl } from '../common/discover/utils.js'
 import type {
   DiscoverExtractFn,
   DiscoverInputObject,
   RepairUrlFn,
   ResolveUrlFn,
 } from '../common/types.js'
-import { isSuccessfulStatus } from '../common/utils.js'
+import { attempt } from '../common/utils/errors.js'
+import { getFeedSiteUrl, resolveFeedBaseUrl } from '../common/utils/feeds.js'
+import { isSuccessfulStatus } from '../common/utils/fetch.js'
 import type { FeedResult } from './types.js'
 
 const feedRootRegex = /^\s*(?:<[?!][^>]*>\s*)*<(?:\w+:)?(?:rss|feed)[\s>]/i

@@ -1,5 +1,6 @@
 import { anyWordMatchesAnyOf, getAnyOf, isPresent } from 'trousse'
 import { wordpress } from 'urlatlas'
+import { digitsRegex } from '../../common/constants.js'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
   type PlatformFeedOptions,
@@ -8,13 +9,8 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  digitsRegex,
-  findElement,
-  getReadLink,
-  hasClass,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getReadLink } from '../../common/utils/links.js'
+import { findElement, hasClass, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: author, category, comments, post-comments, posts, tag.

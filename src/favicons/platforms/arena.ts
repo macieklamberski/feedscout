@@ -2,9 +2,9 @@ import { isAnyOf } from 'trousse'
 import { arena } from 'urlatlas'
 import { arena as arenaIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getMetaLink, getReadLink, getResponseReadLink } from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'arena'
 

@@ -2,7 +2,8 @@ import { execOn, parseResolvedUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
 
 // Discoverability: Discoverable without handler.
 

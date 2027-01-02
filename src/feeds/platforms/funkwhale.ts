@@ -1,7 +1,8 @@
 import { funkwhale } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { hasElementWithId, hasMetaContent } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

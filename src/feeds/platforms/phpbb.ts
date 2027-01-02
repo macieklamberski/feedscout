@@ -2,15 +2,9 @@ import { anyWordMatchesAnyOf } from 'trousse'
 import { phpbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getCookieNames,
-  getReadLink,
-  hasElementWithId,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { findElement, hasElementWithId, readLinkAttribute } from '../../common/utils/pages.js'
 import { isForumotionHtml } from './forumotion.js'
 
 // Discoverability: Discoverable without handler.

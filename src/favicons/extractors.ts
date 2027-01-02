@@ -1,5 +1,5 @@
 import type { DiscoverExtractFn } from '../common/types.js'
-import { isSuccessfulStatus } from '../common/utils.js'
+import { isSuccessfulStatus } from '../common/utils/fetch.js'
 import type { FaviconResult } from './types.js'
 
 const isImageContentType = (headers?: Headers): boolean => {

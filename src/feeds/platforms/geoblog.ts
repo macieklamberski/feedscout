@@ -1,14 +1,13 @@
 import { geoblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 import {
   type Element,
   findDescendant,
   findElement,
-  getReadLink,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: trip.

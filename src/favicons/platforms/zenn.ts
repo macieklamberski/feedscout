@@ -2,7 +2,7 @@ import { isAnyOf } from 'trousse'
 import { zenn } from 'urlatlas'
 import { zenn as zennIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils/links.js'
 
 // Article and book pages carry a wide generated card, so only the entity pages themselves match.
 const handledKeys = ['user', 'topic', 'publication']

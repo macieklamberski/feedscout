@@ -1,14 +1,13 @@
 import { greasyFork } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 import {
   findDescendant,
   findElement,
-  getReadLink,
   hasClass,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: new, updated, user.

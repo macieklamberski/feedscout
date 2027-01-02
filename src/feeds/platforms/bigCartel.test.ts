@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { bigCartelHandler, isBigCartelHeaders, isBigCartelHtml } from './bigCartel.js'
 
 const storeHtml = `

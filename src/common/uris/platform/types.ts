@@ -10,7 +10,7 @@ import type {
   RepairUrlFn,
   ResolveUrlFn,
 } from '../../types.js'
-import type { ReadLinkFn } from '../../utils.js'
+import type { ReadLinkFn } from '../../utils/links.js'
 
 // What the Platform method passes a handler beside the page URL.
 export type PlatformMatchContext = {

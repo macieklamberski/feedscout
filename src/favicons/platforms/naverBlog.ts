@@ -1,9 +1,14 @@
 import { naverBlog } from 'urlatlas'
 import { naverBlog as naverBlogIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { getResponseText } from '../../common/utils/fetch.js'
+import {
+  getMetaLink,
+  getReadLink,
+  getResponseReadLink,
+  type ReadLinkFn,
+} from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'naverBlog'
 

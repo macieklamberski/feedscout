@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'bun:test'
-import { resolveUrl } from 'trousse'
-import type { FetchFnResponse } from '../common/types.js'
+import type { FetchFn, FetchFnResponse } from '../types.js'
 import {
   createStatusError,
   getPointedUrl,
   getPointerValue,
-  getResponseReadLink,
   getResponseText,
   parseResponseJson,
-} from './utils.js'
+  withTextBody,
+} from './fetch.js'
 
 const createResponse = (
   body: FetchFnResponse['body'],
@@ -17,6 +16,72 @@ const createResponse = (
 ): FetchFnResponse => {
   return { headers: new Headers(), body, url, status }
 }
+
+describe('withTextBody', () => {
+  const encoder = new TextEncoder()
+
+  const createFetchFn = (body: string | ReadableStream<Uint8Array>): FetchFn => {
+    return (url) => {
+      return { url, body, headers: new Headers({ etag: '"1"' }), status: 200 }
+    }
+  }
+
+  const createStream = (chunks: Array<Uint8Array>): ReadableStream<Uint8Array> => {
+    return new ReadableStream({
+      start: (controller) => {
+        for (const chunk of chunks) {
+          controller.enqueue(chunk)
+        }
+
+        controller.close()
+      },
+    })
+  }
+
+  it('should read a stream body to text and keep the rest of the response', async () => {
+    const value = withTextBody(createFetchFn(createStream([encoder.encode('<rss></rss>')])))
+    const expected = {
+      url: 'https://example.com/feed.xml',
+      body: '<rss></rss>',
+      headers: new Headers({ etag: '"1"' }),
+      status: 200,
+    }
+
+    expect(await value('https://example.com/feed.xml')).toEqual(expected)
+  })
+
+  it('should decode a multi-byte character split across chunks', async () => {
+    const bytes = encoder.encode('<title>Zażółć</title>')
+    const value = withTextBody(createFetchFn(createStream([bytes.slice(0, 10), bytes.slice(10)])))
+
+    expect(await value('https://example.com/feed.xml')).toMatchObject({
+      body: '<title>Zażółć</title>',
+    })
+  })
+
+  it('should keep the url, headers and status of a native Response', async () => {
+    const response = new Response('<rss></rss>', { headers: { etag: '"1"' }, status: 203 })
+    Object.defineProperty(response, 'url', { value: 'https://example.com/final.xml' })
+    const value = withTextBody(() => response as FetchFnResponse)
+    const expected = {
+      url: 'https://example.com/final.xml',
+      body: '<rss></rss>',
+      status: 203,
+    }
+    const answer = await value('https://example.com/feed.xml')
+
+    expect(answer).toMatchObject(expected)
+    expect(answer.headers.get('etag')).toBe('"1"')
+  })
+
+  it('should pass a string body through', async () => {
+    const value = withTextBody(createFetchFn('<rss></rss>'))
+
+    expect(await value('https://example.com/feed.xml')).toMatchObject({
+      body: '<rss></rss>',
+    })
+  })
+})
 
 describe('createStatusError', () => {
   it('should carry the status and URL in the message and the cause', () => {
@@ -135,37 +200,5 @@ describe('getPointedUrl', () => {
     const value = { assets: {} }
 
     expect(getPointedUrl(value, ['/assets/avatar'])).toBeUndefined()
-  })
-})
-
-describe('getResponseReadLink', () => {
-  it('should resolve a relative URL against the URL the response came from', () => {
-    const response = createResponse('', 200, 'https://cdn.example.org/api/v1/accounts/alice')
-    const expected = 'https://cdn.example.org/avatars/alice.png'
-
-    const readLink = getResponseReadLink(response, {})
-
-    expect<string | undefined>(readLink('/avatars/alice.png')).toBe(expected)
-  })
-
-  it('should resolve through the caller resolveUrlFn', () => {
-    const response = createResponse('', 200, 'https://example.com/api/v1/accounts/alice')
-    const resolveUrlFn = (url: string, base?: string) => {
-      return `https://proxy.example.net/?url=${encodeURIComponent(resolveUrl(url, base) ?? url)}`
-    }
-    const expected =
-      'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Favatars%2Falice.png'
-
-    const readLink = getResponseReadLink(response, { resolveUrlFn })
-
-    expect<string | undefined>(readLink('/avatars/alice.png')).toBe(expected)
-  })
-
-  it('should return undefined for a missing value', () => {
-    const response = createResponse('')
-
-    const readLink = getResponseReadLink(response, {})
-
-    expect(readLink(undefined)).toBeUndefined()
   })
 })

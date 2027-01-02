@@ -3,7 +3,9 @@ import { includesAnyOf, isString, parseJson } from 'trousse'
 import { drupal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findElement, hasMetaContent } from '../../common/utils/pages.js'
 import { isGcsWebPage } from './gcsWeb.js'
 
 // Discoverability: Discoverable without handler.

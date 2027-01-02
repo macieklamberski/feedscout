@@ -1,5 +1,5 @@
 import { readHtmlLinks } from '../../common/uris/html/index.js'
-import { resolveBaseHref } from '../../common/utils.js'
+import { resolveBaseHref } from '../../common/utils/links.js'
 import type { HubResult } from '../discover/types.js'
 import { type HubMethodOptions, toHubResults } from '../utils.js'
 

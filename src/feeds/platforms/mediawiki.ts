@@ -2,14 +2,9 @@ import { anyWordMatchesAnyOf, execOn, isString, parseJson } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  findElement,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.

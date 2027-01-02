@@ -4,15 +4,12 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
-  findElement,
   getReadLink,
-  hasMarker,
-  hasMetaContent,
-  isRootOfPage,
   type ReadLinkFn,
-  readLinkAttribute,
   readPageUrl,
-} from '../../common/utils.js'
+} from '../../common/utils/links.js'
+import { hasMarker, isRootOfPage } from '../../common/utils/markers.js'
+import { findElement, hasMetaContent, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

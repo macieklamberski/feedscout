@@ -1,7 +1,8 @@
 import { misskey } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { hasAnyMeta, hasElementWithId } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: posts.

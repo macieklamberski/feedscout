@@ -1,18 +1,11 @@
-import type { Atom } from 'feedsmith'
 import {
   type ComposedUrlHooks,
-  callQuietly,
   coerceArray,
-  createAcceptHeader,
-  genericHtmlMimeTypes,
-  getKeptUrl,
-  htmlMimeTypes,
   isAnyOf,
+  isInteger,
   isObject,
   isPresent,
-  isRelation,
   isString,
-  isThenable,
   type NormalizeOptions,
   normalizeUrl,
   parseUrl,
@@ -20,7 +13,6 @@ import {
 import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
-  DiscoverErrorContext,
   DiscoverInput,
   DiscoverInputObject,
   DiscoverMethodsConfig,
@@ -32,10 +24,41 @@ import type {
   FetchFn,
   ResolveUrlFn,
 } from '../types.js'
-import type { FeedMethodData } from '../uris/feed/types.js'
-import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
+import { reportError } from '../utils/errors.js'
+import { createRefusedUrlError, fetchPage } from '../utils/fetch.js'
 
-export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
+type ProcessConcurrentlyOptions = {
+  concurrency: number
+  shouldStop?: () => boolean
+}
+
+export const toPositiveInteger = (value: number | undefined, fallback: number): number => {
+  return isInteger(value) && value >= 1 ? value : fallback
+}
+
+export const processConcurrently = async <T>(
+  items: Array<T>,
+  processFn: (item: T, index: number) => Promise<void>,
+  options: ProcessConcurrentlyOptions,
+): Promise<void> => {
+  let index = 0
+
+  const runWorker = async (): Promise<void> => {
+    while (index < items.length && !options.shouldStop?.()) {
+      const itemIndex = index++
+
+      // processFn reports its own errors, so one failure does not stop the others.
+      try {
+        await processFn(items[itemIndex], itemIndex)
+      } catch {}
+    }
+  }
+
+  // A concurrency below 1 or NaN yields no workers, so nothing runs.
+  const workerCount = Math.min(options.concurrency, items.length)
+
+  await Promise.all(Array.from({ length: workerCount }, runWorker))
+}
 
 // The same page answers under https, with www, with a trailing slash, without the fragment and
 // with the query reordered.
@@ -79,29 +102,6 @@ export const resolveInputUrl = (input: string, hooks: ComposedUrlHooks): string 
   }
 
   return url
-}
-
-// A page under the url the server answered with. Its own url is resolved already and may keep the
-// spelling of a server, so it is requested unrepaired.
-export const fetchPage = async (
-  url: string,
-  fetchFn: FetchFn,
-  hooks: ComposedUrlHooks,
-  acceptHeader = htmlAcceptHeader,
-): Promise<FetchedPage> => {
-  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired })
-  const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
-  const keptUrl = getKeptUrl(url, response)
-  // A URL in the middle of the redirects never went through the caller's resolver.
-  const isKeptUrlAllowed = isPresent(hooks.unrepaired.resolveUrl(keptUrl))
-
-  return {
-    url: response.url,
-    content: isString(response.body) ? response.body : undefined,
-    headers: response.headers,
-    status: response.status,
-    keptUrl: isKeptUrlAllowed ? keptUrl : response.url,
-  }
 }
 
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
@@ -152,96 +152,6 @@ export const normalizeInput = async (
   // When the fetch fails, return the URL without content so that URL-only
   // methods like guess can still run.
   return { url }
-}
-
-// The links an Atom feed carries as its own, and an RSS or RDF feed through the Atom namespace.
-export const getFeedLinks = (parsed: FeedMethodData): Array<Atom.Link<string>> | undefined => {
-  const { format, feed } = parsed
-
-  switch (format) {
-    case 'rss':
-    case 'rdf':
-      return feed.atom?.links
-    case 'atom':
-      return feed.links
-    case 'json':
-      return
-  }
-}
-
-export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
-  const { format, feed } = parsed
-  // An Atom link with no rel is an alternate link.
-  // See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
-  const link = getFeedLinks(parsed)?.find((link) => {
-    return isRelation(link.rel ?? 'alternate', 'alternate')
-  })
-
-  switch (format) {
-    case 'rss':
-    case 'rdf':
-      return link?.href ?? feed.link
-    case 'atom':
-      return link?.href
-    case 'json':
-      return feed.home_page_url
-  }
-}
-
-// The url a feed's links resolve against: the xml:base of its root element, or the url of the feed.
-// See: https://www.rfc-editor.org/rfc/rfc4287#section-2.
-export const resolveFeedBaseUrl = (
-  parsed: FeedMethodData,
-  feedUrl: string | undefined,
-  resolveUrlFn: ResolveUrlFn,
-): string | undefined => {
-  const xmlBase = parsed.format === 'json' ? undefined : parsed.feed.xml?.base
-
-  return resolveBaseHref(xmlBase, feedUrl, resolveUrlFn)
-}
-
-// onError is where failures get reported, so a throw or a rejection from it has nowhere to go
-// and a broken callback cannot end discovery.
-export const reportError = (
-  onError: DiscoverOnErrorFn | undefined,
-  error: unknown,
-  context: DiscoverErrorContext,
-): void => {
-  callQuietly(onError, error, context)
-}
-
-// Runs a user-supplied function. A throw never ends discovery: it is reported through onError
-// and the fallback is used. The fallback also stands in when the function returns nothing, and
-// it is the URL named in the report unless another one is given.
-export const attempt = <TValue, TFallback>(
-  callback: () => TValue,
-  fallback: TFallback,
-  phase: DiscoverErrorContext['phase'],
-  onError: DiscoverOnErrorFn | undefined,
-  url?: string,
-): NonNullable<TValue> | TFallback => {
-  const context: DiscoverErrorContext = {
-    phase,
-    url: url ?? (isString(fallback) ? fallback : undefined),
-  }
-
-  try {
-    const result = callback()
-
-    // A function typed as sync can still be async. A promise is no value to a sync caller, so
-    // the fallback is used, and a rejection is reported the same way as a throw.
-    if (isThenable(result)) {
-      void Promise.resolve(result).catch((error) => reportError(onError, error, context))
-
-      return fallback
-    }
-
-    return result ?? fallback
-  } catch (error) {
-    reportError(onError, error, context)
-
-    return fallback
-  }
 }
 
 const fileExtensionRegex = /\.([^./]+)$/

@@ -2,12 +2,8 @@ import { anyWordMatchesAnyOf } from 'trousse'
 import { podhome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElements,
-  getReadLink,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElements, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

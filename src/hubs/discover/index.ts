@@ -2,7 +2,7 @@ import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes 
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { getDedupeKey, normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
-import { withTextBody } from '../../common/utils.js'
+import { withTextBody } from '../../common/utils/fetch.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
 import { discoverHubsFromHeaders } from '../headers/index.js'
 import { discoverHubsFromHtml } from '../html/index.js'

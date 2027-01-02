@@ -2,7 +2,8 @@ import { execOn, parseUrl } from 'trousse'
 import { xenforo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findElement } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

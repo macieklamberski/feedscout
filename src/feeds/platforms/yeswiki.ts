@@ -1,15 +1,10 @@
 import { coerceArray, execOn, parseJson } from 'trousse'
 import { yeswiki } from 'urlatlas'
+import { digitsRegex } from '../../common/constants.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  digitsRegex,
-  type Element,
-  findElements,
-  getCookieNames,
-  hasClass,
-  hasMarker,
-} from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { type Element, findElements, hasClass } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.

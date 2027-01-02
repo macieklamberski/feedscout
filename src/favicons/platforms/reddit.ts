@@ -1,9 +1,10 @@
 import { reddit } from 'urlatlas'
 import { reddit as redditIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
 import { parseRedditUrl } from '../../feeds/platforms/reddit.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'reddit'
 

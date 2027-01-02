@@ -1,6 +1,6 @@
 import { producthunt as producthuntIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils/links.js'
 import { type ProducthuntUrl, parseProducthuntUrl } from '../../feeds/platforms/producthunt.js'
 
 const braceRegex = /[{}]/

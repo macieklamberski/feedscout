@@ -1,14 +1,9 @@
 import { webnode } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  findScriptUrl,
-  getReadLink,
-  hasMarker,
-  hasRowText,
-  type ReadLinkFn,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker, hasRowText } from '../../common/utils/markers.js'
+import { findScriptUrl } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles.

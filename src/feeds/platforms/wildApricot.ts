@@ -3,16 +3,10 @@ import { wildApricot } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  type Element,
-  findElement,
-  getReadLink,
-  hasClass,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { composeHint } from '../../common/utils/feeds.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { type Element, findElement, hasClass, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

@@ -2,15 +2,14 @@ import { anyWordMatchesAnyOf, getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
 import {
   findElement,
-  getReadLink,
   hasClass,
-  hasMarker,
   hasMetaContent,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: community, local, user.

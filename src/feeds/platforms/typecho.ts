@@ -5,17 +5,17 @@ import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/plat
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
+  getReadLink,
+  type ReadLinkFn,
+  readPageUrl,
+} from '../../common/utils/links.js'
+import { hasMarker, hasRowText, isRootOfPage } from '../../common/utils/markers.js'
+import {
   type Element,
   findElement,
-  getReadLink,
-  hasMarker,
   hasMetaContent,
-  hasRowText,
-  isRootOfPage,
-  type ReadLinkFn,
   readLinkAttribute,
-  readPageUrl,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page, posts.

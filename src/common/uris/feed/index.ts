@@ -1,7 +1,7 @@
 import { parseFeed } from 'feedsmith'
 import { isPresent, trimArray } from 'trousse'
-import { resolveFeedBaseUrl } from '../../discover/utils.js'
 import type { ResolveUrlFn } from '../../types.js'
+import { resolveFeedBaseUrl } from '../../utils/feeds.js'
 import type { FeedMethodOptions } from './types.js'
 
 // The Feed method on a feed url the hooks already read. With no base a relative link has nothing to

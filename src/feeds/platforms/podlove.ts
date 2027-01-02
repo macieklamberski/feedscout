@@ -1,12 +1,8 @@
 import { anyWordMatchesAnyOf } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElements,
-  getReadLink,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { composeHint } from '../../common/utils/feeds.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElements, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

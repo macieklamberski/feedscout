@@ -12,7 +12,7 @@ import {
 } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
 import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
-import { createPageReadLink } from '../../utils.js'
+import { createPageReadLink } from '../../utils/links.js'
 
 type ResolveUriFn = (uri: string) => string | undefined
 

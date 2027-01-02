@@ -1,18 +1,12 @@
 import { anyWordMatchesAnyOf, execOn, getOrigin, isHostOf, parseResolvedUrl } from 'trousse'
 import { opus } from 'urlatlas'
+import { trailingSlashRegex } from '../../common/constants.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElements,
-  getReadLink,
-  hasMarker,
-  isRootOfPage,
-  type ReadLinkFn,
-  readLinkAttribute,
-  readPageUrl,
-  trailingSlashRegex,
-} from '../../common/utils.js'
+import { composeHint } from '../../common/utils/feeds.js'
+import { getReadLink, type ReadLinkFn, readPageUrl } from '../../common/utils/links.js'
+import { hasMarker, isRootOfPage } from '../../common/utils/markers.js'
+import { findElements, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

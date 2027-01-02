@@ -1,6 +1,5 @@
 export { discoverBlogrolls } from '../blogrolls/index.js'
 export { defaultFetchFn, defaultResolveSiteUrlFn } from '../common/discover/defaults.js'
-export { getFeedSiteUrl } from '../common/discover/utils.js'
 export type {
   DiscoverEnrichFn,
   DiscoverErrorContext,
@@ -31,6 +30,7 @@ export type {
   ResolveUrlFn,
   UriEntry,
 } from '../common/types.js'
+export { getFeedSiteUrl } from '../common/utils/feeds.js'
 export { discoverFavicons } from '../favicons/index.js'
 export { discoverFeeds } from '../feeds/index.js'
 export { discoverHubs } from '../hubs/discover/index.js'
