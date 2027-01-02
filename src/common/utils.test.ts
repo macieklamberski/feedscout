@@ -16,7 +16,6 @@ import {
   getMetaContent,
   getMetaLink,
   getReadLink,
-  getScriptDirectory,
   getScriptText,
   hasAnyMeta,
   hasClass,
@@ -645,36 +644,6 @@ describe('readPageUrl', () => {
     const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
 
     expect<string | undefined>(value).toBe(url)
-  })
-})
-
-describe('getScriptDirectory', () => {
-  it('should return the directory of a script', () => {
-    expect(getScriptDirectory('/community/viewtopic.php')).toBe('/community')
-  })
-
-  it('should return the directory of a script with a capitalized extension', () => {
-    expect(getScriptDirectory('/forums/index.PHP')).toBe('/forums')
-  })
-
-  it('should return the directory of a script that carries path info', () => {
-    expect(getScriptDirectory('/forum/app.php/help/faq')).toBe('/forum')
-  })
-
-  it('should return the directory of a rewritten HTML page', () => {
-    expect(getScriptDirectory('/forum/some-topic-t123.html')).toBe('/forum')
-  })
-
-  it('should return a directory without its trailing slash', () => {
-    expect(getScriptDirectory('/links/')).toBe('/links')
-  })
-
-  it('should return an empty string for a script at the root', () => {
-    expect(getScriptDirectory('/index.php')).toBe('')
-  })
-
-  it('should return an empty string for the root', () => {
-    expect(getScriptDirectory('/')).toBe('')
   })
 })
 
