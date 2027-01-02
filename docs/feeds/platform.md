@@ -140,7 +140,7 @@ Discovers RSS and Atom feeds for WordPress.com blogs, with category, tag, and au
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{blog}.wordpress.com` | Posts (RSS + Atom + RDF<sup>†</sup>) · comments (RSS + Atom<sup>†</sup>) |
-| `{blog}.wordpress.com/category/{category}` | Category (RSS + Atom<sup>†</sup> + RDF), plus the feeds above |
+| `{blog}.wordpress.com/category/{category}` | Category (RSS + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
 | `{blog}.wordpress.com/category/{parent}/{category}` | Nested category (RSS + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
 | `{blog}.wordpress.com/tag/{tag}` | Tag (RSS + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
 | `{blog}.wordpress.com/author/{author}` | Author (RSS + Atom + RDF<sup>†</sup>), plus the feeds above |
@@ -1107,8 +1107,8 @@ Discovers Atom and RSS feeds for Flickr photostreams, favorites, tags, groups an
 | `flickr.com/photos/{nsid}/favorites` | Favorites (Atom · RSS<sup>†</sup>) |
 | `flickr.com/photos/{nsid}/albums/{set}` | Album · photostream |
 | `flickr.com/photos/{nsid}/tags/{tag}` | Tagged photostream<sup>†</sup> · photostream |
-| `flickr.com/groups/{nsid}` | Group pool (Atom<sup>†</sup> · RSS) · group photos<sup>†</sup> · discussions · pool with location (Atom<sup>†</sup> · RSS<sup>†</sup>) |
-| `flickr.com/groups/{nsid}/pool` | Group pool (Atom<sup>†</sup> · RSS) · group photos<sup>†</sup> · pool with location (Atom<sup>†</sup> · RSS<sup>†</sup>) |
+| `flickr.com/groups/{nsid}` | Group pool (Atom<sup>†</sup> · RSS) · group photos<sup>†</sup> · discussions · pool with location (Atom · RSS<sup>†</sup>) |
+| `flickr.com/groups/{nsid}/pool` | Group pool (Atom<sup>†</sup> · RSS) · group photos<sup>†</sup> · pool with location (Atom · RSS<sup>†</sup>) |
 | `flickr.com/groups/{nsid}/discuss` | Group discussions |
 | `flickr.com/help/forum` | Forum<sup>†</sup> · uploads from everyone<sup>†</sup> · uploads from everyone with location<sup>†</sup> |
 
@@ -2026,12 +2026,12 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{board}/viewtopic.php?t={id}` | Topic · forum, plus the board feeds (Atom) |
+| `{board}/viewtopic.php?t={id}` | Topic · forum<sup>?</sup>, plus the board feeds (Atom) |
 | `{board}/viewtopic.php?p={id}` | Topic from the page's canonical link, plus the board feeds (Atom) |
-| `{board}/viewforum.php?f={id}` | Forum, plus the board feeds (Atom) |
-| Any other page | Board: all posts · news<sup>†</sup> · new topics · active topics · forums (Atom) |
+| `{board}/viewforum.php?f={id}` | Forum<sup>?</sup>, plus the board feeds (Atom) |
+| Any other page | Board: all posts · news<sup>?</sup> · new topics · active topics<sup>?</sup> · forums<sup>?</sup> (Atom) |
 
-<sup>†</sup> *Found only by the Platform method.*
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > A board is routinely mounted under a sub-path, so the feed is built from the directory holding the script. Each feed is an administrator toggle, so a board serves any subset of them.
