@@ -20,17 +20,19 @@ import {
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
 import { attempt, reportError } from '../utils/errors.js'
-import { fetchPage, normalizeInput, resolveInputUrl, withTextBody } from '../utils/fetch.js'
+import { fetchPage, withTextBody } from '../utils/fetch.js'
 import { defaultHooks, releaseReadLink } from '../utils/links.js'
 import { releasePageLinkTexts } from '../utils/markers.js'
 import { releaseParsedPage } from '../utils/pages.js'
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   getDedupeKey,
+  normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
   omitReadPages,
   processConcurrently,
+  resolveInputUrl,
   stripHash,
   toPositiveInteger,
 } from './utils.js'

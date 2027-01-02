@@ -3,21 +3,29 @@ import {
   coerceArray,
   isAnyOf,
   isInteger,
+  isObject,
   isPresent,
   isString,
   type NormalizeOptions,
   normalizeUrl,
   parseUrl,
 } from 'trousse'
+import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
+  DiscoverInput,
   DiscoverInputObject,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
   DiscoverMethodsConfigInternal,
+  DiscoverOnErrorFn,
   DiscoverUriEntry,
+  FetchedPage,
+  FetchFn,
   ResolveUrlFn,
 } from '../types.js'
+import { reportError } from '../utils/errors.js'
+import { createRefusedUrlError, fetchPage } from '../utils/fetch.js'
 
 type ProcessConcurrentlyOptions = {
   concurrency: number
@@ -69,6 +77,81 @@ export const samePageOptions: NormalizeOptions = {
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
 export const getDedupeKey = (url: string, hooks: ComposedUrlHooks): string => {
   return normalizeUrl(hooks.unrepaired.matchUrl(url), { sortQueryParams: true })
+}
+
+// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
+// main URL and the old host is never fetched. A page table reads the platform's feed URLs too,
+// so a feed is fetched as it is, or its page would replace it.
+export const resolveInputUrl = (input: string, hooks: ComposedUrlHooks): string | undefined => {
+  const url = hooks.resolveTypedUrl(input)
+
+  if (!url) {
+    return
+  }
+
+  if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
+    return url
+  }
+
+  for (const platform of defaultPlatforms) {
+    const mainUrl = platform.pages.getMainUrl(url)
+
+    if (mainUrl) {
+      return hooks.resolveUrl(mainUrl)
+    }
+  }
+
+  return url
+}
+
+// The page of an input, or nothing when the hooks refuse its url. An object input brings its own
+// page, so one whose url is refused keeps the url as given.
+export const normalizeInput = async (
+  input: DiscoverInput,
+  fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
+  onError?: DiscoverOnErrorFn,
+  acceptHeader?: string,
+): Promise<FetchedPage | undefined> => {
+  if (isObject(input)) {
+    const url = hooks.resolveTypedUrl(input.url)
+
+    if (!url) {
+      // A caller without types can leave the url out.
+      const refusedUrl = input.url ?? ''
+
+      reportError(onError, createRefusedUrlError(refusedUrl), {
+        phase: 'fetchInput',
+        url: refusedUrl,
+      })
+
+      return { ...input, url: refusedUrl }
+    }
+
+    return {
+      ...input,
+      url,
+      keptUrl: url,
+    }
+  }
+
+  const url = resolveInputUrl(input, hooks)
+
+  if (!url) {
+    reportError(onError, createRefusedUrlError(input), { phase: 'fetchInput', url: input })
+
+    return
+  }
+
+  try {
+    return await fetchPage(url, fetchFn, hooks, acceptHeader)
+  } catch (error) {
+    reportError(onError, error, { phase: 'fetchInput', url })
+  }
+
+  // When the fetch fails, return the URL without content so that URL-only
+  // methods like guess can still run.
+  return { url }
 }
 
 const fileExtensionRegex = /\.([^./]+)$/
