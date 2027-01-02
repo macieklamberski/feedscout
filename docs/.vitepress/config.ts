@@ -1,6 +1,8 @@
 import { vitepress } from 'ogier/adapters'
 import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
+import llmstxt from 'vitepress-plugin-llms'
+import { docsMarkdown } from './shared/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -33,9 +35,20 @@ export default defineConfig({
   description:
     'Advanced feed autodiscovery for JavaScript. Collect feed information from any webpage using multiple discovery methods.',
   lastUpdated: true,
+  markdown: docsMarkdown,
   cleanUrls: true,
   sitemap: {
     hostname,
+  },
+  vite: {
+    plugins: [
+      llmstxt({
+        excludeIndexPage: false,
+        generateLLMsFullTxt: false,
+        injectLLMHint: false,
+        stripHTML: false,
+      }),
+    ],
   },
   buildEnd: og.buildEnd,
   transformHead: (context) => {
@@ -66,6 +79,14 @@ export default defineConfig({
         src: '/beat.js',
         'data-domain': 'feedscout.dev',
         'data-api': '/beat.json',
+      },
+    ],
+    [
+      'script',
+      {
+        defer: '',
+        src: 'https://cdn.highseat.com/script.js',
+        'data-site': 'site_xucvbsxcg9jgunh4e3fp5',
       },
     ],
   ],
@@ -148,6 +169,9 @@ export default defineConfig({
     ],
     search: {
       provider: 'local',
+    },
+    lastUpdated: {
+      formatOptions: { dateStyle: 'medium', forceLocale: true },
     },
     socialLinks: [
       {
